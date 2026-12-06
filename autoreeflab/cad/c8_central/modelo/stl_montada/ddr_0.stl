@@ -1,86 +1,86 @@
 solid OpenSCAD_Model
   facet normal 0 0 1
     outer loop
-      vertex 150 62 405
-      vertex 167.5 7.5 405
-      vertex 167.5 62 405
+      vertex 135 62 405
+      vertex 152.5 7.5 405
+      vertex 152.5 62 405
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 167.5 7.5 405
-      vertex 150 62 405
-      vertex 150 7.5 405
+      vertex 152.5 7.5 405
+      vertex 135 62 405
+      vertex 135 7.5 405
     endloop
   endfacet
   facet normal 0 0 -1
     outer loop
-      vertex 150 7.5 315
-      vertex 167.5 62 315
-      vertex 167.5 7.5 315
+      vertex 135 7.5 315
+      vertex 152.5 62 315
+      vertex 152.5 7.5 315
     endloop
   endfacet
   facet normal 0 0 -1
     outer loop
-      vertex 167.5 62 315
-      vertex 150 7.5 315
-      vertex 150 62 315
+      vertex 152.5 62 315
+      vertex 135 7.5 315
+      vertex 135 62 315
     endloop
   endfacet
   facet normal 0 -1 0
     outer loop
-      vertex 150 7.5 315
-      vertex 167.5 7.5 405
-      vertex 150 7.5 405
+      vertex 135 7.5 315
+      vertex 152.5 7.5 405
+      vertex 135 7.5 405
     endloop
   endfacet
   facet normal 0 -1 0
     outer loop
-      vertex 167.5 7.5 405
-      vertex 150 7.5 315
-      vertex 167.5 7.5 315
+      vertex 152.5 7.5 405
+      vertex 135 7.5 315
+      vertex 152.5 7.5 315
     endloop
   endfacet
   facet normal 1 0 0
     outer loop
-      vertex 167.5 7.5 405
-      vertex 167.5 62 315
-      vertex 167.5 62 405
+      vertex 152.5 7.5 405
+      vertex 152.5 62 315
+      vertex 152.5 62 405
     endloop
   endfacet
   facet normal 1 0 0
     outer loop
-      vertex 167.5 62 315
-      vertex 167.5 7.5 405
-      vertex 167.5 7.5 315
+      vertex 152.5 62 315
+      vertex 152.5 7.5 405
+      vertex 152.5 7.5 315
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 167.5 62 315
-      vertex 150 62 405
-      vertex 167.5 62 405
+      vertex 152.5 62 315
+      vertex 135 62 405
+      vertex 152.5 62 405
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 150 62 405
-      vertex 167.5 62 315
-      vertex 150 62 315
+      vertex 135 62 405
+      vertex 152.5 62 315
+      vertex 135 62 315
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 150 7.5 315
-      vertex 150 62 405
-      vertex 150 62 315
+      vertex 135 7.5 315
+      vertex 135 62 405
+      vertex 135 62 315
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 150 62 405
-      vertex 150 7.5 315
-      vertex 150 7.5 405
+      vertex 135 62 405
+      vertex 135 7.5 315
+      vertex 135 7.5 405
     endloop
   endfacet
 endsolid OpenSCAD_Model

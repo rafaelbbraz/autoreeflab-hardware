@@ -24,7 +24,7 @@ CHAO = "placa#0"
 PASSO = 0.6; TOL_BATE = 0.3; TOL_INTERF = 1.0
 
 # peças que viram UMA só para o teste de travamento (rosqueadas, coladas ou presas sem parafuso de junta)
-UNIDAS = ([("bateria#0", "placa#0", "no piso do gabinete"),
+UNIDAS = ([("bateria#0", "gabinete#0", "no piso do gabinete (T220)"), ("gabinete#0", "placa#0", "parafusos da placa, que vêm com a Fibox ARCA (T220)"),
            ("drc#0", "trilho#0", "clipe de trilho TS35"), ("ddr#0", "trilho#0", "clipe de trilho TS35"), ("ddr#1", "trilho#0", "clipe de trilho TS35"), ("ddr#2", "trilho#0", "clipe de trilho TS35"), ("nivel#0", "trilho#0", "clipe de trilho TS35"),
            ("rele#0", "trilho#0", "clipe de trilho TS35"), ("caixa_pico#0", "trilho#1", "clipe de trilho impresso"), ("rs485#0", "trilho#1", "clipe de trilho TS35 (T219)")]
           + [(f"wago#{k}", "trilho#0", "clipe de trilho TS35") for k in range(16)] + [(f"ssr#{k}", "trilho#0", "clipe de trilho TS35") for k in range(4)])
@@ -113,6 +113,8 @@ def fixador(f):
     furo = cil(rc, rc, Lp + li - 0.7, 0.3) if fim == "ins" else cil(rc, rc, max(Lp - 0.3, 0.1), 0.3)
     anel = (cil(ri + 1.5, ri + 1.5, li - 0.7, Lp + 0.3) - cil(ri + 0.25, ri + 0.25, li, Lp + 0.2)) if fim == "ins" else \
            (cil(rn + 1.4, rn + 1.4, hn - 0.4, Lp + 0.2) - cil(rn + 0.4, rn + 0.4, hn, Lp))   # parede em volta do rebaixo da porca
+    if fim == "porca_livre":   # T220: porca solta atrás de uma chapa (placa de 2 mm da Fibox): a chapa tem de apoiar a face da
+        anel = cil(rn, rn, 0.5, Lp - 0.5) - cil(rc + 0.4, rc + 0.4, 1.0, Lp - 0.7)   # porca (anel antes dela); a porca, livre (ponta_chk)
     O = lambda m: orienta(m, p, d)
     return {"grupo": grupo, "p": p, "solido": O(corpo + cabeca), "ponta": O(ponta), "assento": O(assento), "furo": O(furo),
             "anel": O(anel), "meio": O(meio), "ponta_chk": O(ponta_chk), "cab_chk": O(cab_chk), "fim": fim, "cab": cab, "Lp": Lp}
@@ -178,7 +180,7 @@ def main():
         if len(comp) < 2: continue
         pos = sorted([c for c in comp if c.volume() > 0], key=lambda c: -c.volume())
         neg = [c for c in comp if c.volume() <= 0]
-        if neg and not nm.startswith(("drc", "ddr", "rele", "ssr", "wago", "bateria", "pico", "trilho", "placa", "nivel")): R["vazios"].append(f"{nm}: {len(neg)} furo(s) fechado(s) por dentro em " + str([[round(x) for x in c.bounding_box()[:3]] for c in neg[:4]]))
+        if neg and not nm.startswith(("drc", "ddr", "rele", "ssr", "wago", "bateria", "pico", "trilho", "placa", "nivel", "gabinete")): R["vazios"].append(f"{nm}: {len(neg)} furo(s) fechado(s) por dentro em " + str([[round(x) for x in c.bounding_box()[:3]] for c in neg[:4]]))
         corpo = pos[0]; soltos = []
         for c in pos[1:]:
             if c.min_gap(corpo, 0.05) > 0.02: soltos.append(c)
@@ -224,7 +226,7 @@ def main():
         pon = [(nm, round((f["ponta_chk"] ^ P[nm]).volume(), 1)) for nm in perto]
         pon = [x for x in pon if x[1] > 0.3]
         ins = max(cand, key=lambda c: c[1])[0] if cand else None
-        oque = "o inserto" if f["fim"] == "ins" else "a porca"
+        oque = "o inserto" if f["fim"] == "ins" else "a porca solta (apoio na chapa)" if f["fim"] == "porca_livre" else "a porca"
         if not cand: prob.append(f"sem parede para {oque} (não há peça em volta)")
         if pon: prob.append(f"{oque} não tem furo/rebaixo em {pon}")
         if corta: prob.append(f"o corpo corta {corta} (falta furo ou está desalinhado)")

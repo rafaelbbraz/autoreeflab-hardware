@@ -208,3 +208,26 @@ Na porta do móvel, junto do botão de emergência (todos Schneider Harmony XB5,
   chave de 120 Ω ligada: são só 2 nós no barramento.
 - **Verificadores:** juntas TUDO PRESO (o conversor preso no trilho de sinais pelo clipe TS35), folga dos cabos OK (todos
   ≥ 0,5 mm), chave TODOS ALCANÇÁVEIS, imprimibilidade sem mudança.
+
+## Gabinete: Fibox ARCA 806030 (T220)
+- **Peça:** Fibox **ARCA 806030** (ficha da Fibox, impressa em 13/03/2014): gabinete de **policarbonato** cinza RAL 7035,
+  **800 × 600 × 300** (303 com a porta), **IP66**, **IK10**, UV pela **UL 508**, −40…80 °C contínuo, totalmente isolante,
+  sem halogênio; vem com a **placa de montagem** (MPS ARCA 8060, **730 × 530 × 2**), os parafusos dela e fechadura de 2
+  pontos. Desenho: abertura de **748,5 × 548,5**, furos de parede **Ø8 a 690 × 490**, fundo de 8,5 + 4,5 até a placa,
+  porta de 50. **Por que policarbonato:** nada de metal pintado perto do aquário (o ar salgado enferruja aço; o
+  policarbonato não corrói e isola).
+- **O que mudou no modelo:** a placa de PP de 560 × 700 × 6 saiu; os trilhos começam em x = 5 (antes 20) para caberem
+  nos 530 da placa; os trilhos vão na placa com **M3 e porca autotravante atrás** (a chapa de 2 mm não segura inserto
+  nem porca rebite: o corpo dela passaria dos 4,5 mm que sobram até o fundo); o cabo de rede sai por um **prensa-cabo M20
+  no piso**. O validador ganhou o fim `porca_livre` (porca solta atrás de chapa: confere o apoio na chapa e o espaço livre
+  da porca); o autoteste continua acusando peça solta sem os parafusos.
+- **Cabe:** tudo dentro da abertura (x 0…530, z 9…739); da placa até o ponto mais à frente (cabos a y 232) sobram
+  **51 mm** até a porta, para as luzes e a cigarra da porta (T208).
+- **Calor sem ventilador (ESTIMADO, a medir no protótipo):** a DRS-480 rende 92,5–93,5 % (ficha) e aceita **50 °C** em
+  volta. Recarga máxima (15,4 A × ~28 V + ~69 W da carga ≈ 500 W) → ~40 W de perda; parado (~69 W) → ~8 W. Com ~3,5 W/m²K
+  de troca do policarbonato (valor típico de guia de gabinete, ESTIMADO) e ~1,1 m² livres (frente, topo e lados) → **~10 K**
+  acima da sala na recarga e **~2 K** parado. Com a sala a 28 °C, ~38 °C na recarga: dentro dos 50 °C. A bateria de lítio
+  não solta gás (a regra de ventilação era das Yuasa de chumbo). Fechado, o gabinete mantém o IP66 contra o ar salgado.
+- **Onde fica:** com 800 de altura ele **não entra** no gabinete de 650 × 650 × 800 sob o tampo (B3). Fica em pé no piso,
+  ao lado da bancada, preso na parede pelos 4 furos de Ø8 (a bateria de 20,3 kg apoia no fundo dele). **ESTIMADO** até
+  conferir o lugar na planta.

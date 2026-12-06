@@ -1,86 +1,86 @@
 solid OpenSCAD_Model
   facet normal 0 0 1
     outer loop
-      vertex 140 206 254
-      vertex 524 12 254
-      vertex 524 206 254
+      vertex 125 206 254
+      vertex 509 12 254
+      vertex 509 206 254
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 524 12 254
-      vertex 140 206 254
-      vertex 140 12 254
+      vertex 509 12 254
+      vertex 125 206 254
+      vertex 125 12 254
     endloop
   endfacet
   facet normal 0 0 -1
     outer loop
-      vertex 140 12 0
-      vertex 524 206 0
-      vertex 524 12 0
+      vertex 125 12 0
+      vertex 509 206 0
+      vertex 509 12 0
     endloop
   endfacet
   facet normal 0 0 -1
     outer loop
-      vertex 524 206 0
-      vertex 140 12 0
-      vertex 140 206 0
+      vertex 509 206 0
+      vertex 125 12 0
+      vertex 125 206 0
     endloop
   endfacet
   facet normal 0 -1 0
     outer loop
-      vertex 140 12 0
-      vertex 524 12 254
-      vertex 140 12 254
+      vertex 125 12 0
+      vertex 509 12 254
+      vertex 125 12 254
     endloop
   endfacet
   facet normal 0 -1 0
     outer loop
-      vertex 524 12 254
-      vertex 140 12 0
-      vertex 524 12 0
+      vertex 509 12 254
+      vertex 125 12 0
+      vertex 509 12 0
     endloop
   endfacet
   facet normal 1 0 0
     outer loop
-      vertex 524 12 254
-      vertex 524 206 0
-      vertex 524 206 254
+      vertex 509 12 254
+      vertex 509 206 0
+      vertex 509 206 254
     endloop
   endfacet
   facet normal 1 0 0
     outer loop
-      vertex 524 206 0
-      vertex 524 12 254
-      vertex 524 12 0
+      vertex 509 206 0
+      vertex 509 12 254
+      vertex 509 12 0
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 524 206 0
-      vertex 140 206 254
-      vertex 524 206 254
+      vertex 509 206 0
+      vertex 125 206 254
+      vertex 509 206 254
     endloop
   endfacet
   facet normal 0 1 0
     outer loop
-      vertex 140 206 254
-      vertex 524 206 0
-      vertex 140 206 0
+      vertex 125 206 254
+      vertex 509 206 0
+      vertex 125 206 0
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 140 12 0
-      vertex 140 206 254
-      vertex 140 206 0
+      vertex 125 12 0
+      vertex 125 206 254
+      vertex 125 206 0
     endloop
   endfacet
   facet normal -1 0 0
     outer loop
-      vertex 140 206 254
-      vertex 140 12 0
-      vertex 140 12 254
+      vertex 125 206 254
+      vertex 125 12 0
+      vertex 125 12 254
     endloop
   endfacet
 endsolid OpenSCAD_Model

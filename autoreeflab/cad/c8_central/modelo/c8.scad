@@ -24,14 +24,16 @@
 //   FIXADORES() = [grupo, p, d, Lp, cabeça "esc"|"pan", fim "ins"|"porca", tamanho "M2"|"M2.5"|"M3"]
 // FONTES (datasheets em ../datasheets/): DRC-180-SPEC p. 2/5; DDR-30-SPEC p. 2/4; Raspberry Pi 5 e M.2 HAT+ product
 // briefs p. 3–4; Finder série 38 p. 1/13; Yuasa NP7-12 (ficha 26/02/2019); WAGO 2002-1201 (05.12.2018) p. 1–2.
-// ESTIMADO: placa de montagem (PP 6 mm, 560 × 700) e as alturas dos trilhos; a altura dos componentes da Pi 5 acima
+// T220: o gabinete é uma Fibox ARCA 806030 (policarbonato, IP66, IK10; ficha da Fibox lida no T220) em pé, com a placa de
+// montagem que vem com ela (730 × 530 × 2); a placa de PP de 560 × 700 saiu. Cópia de antes em ../_antes/c8.antes_T220.scad.
+// ESTIMADO (até o T220): placa de montagem (PP 6 mm, 560 × 700) e as alturas dos trilhos; a altura dos componentes da Pi 5 acima
 // da placa (o product brief não traz) fica dentro da folga de 16 mm do espaçador do HAT+.
 
 $fn = 48;
 vista = "montada";            // "montada" | "explodida" | "corte"
 PECA = "";                     // "" = conjunto; nome de LISTA_PECAS = peça; "LISTA" = só os echos para os verificadores
 MONTADA = false; INST = 0; MARCO = false;
-mostrar_fixadores = true; mostrar_tampa = true;
+mostrar_fixadores = true; mostrar_tampa = true; mostrar_gabinete = true; mostrar_porta = false;
 
 // ======================= CORES E AUXILIARES =======================
 C_OSSO = "#dcd6c8"; C_GRAFITE = "#2b2f2e"; C_PRETO = "#1c1d1f"; C_INOX = "#c0c6cc"; C_LATAO = "#c9a227";
@@ -43,8 +45,20 @@ function d_passa(t) = t == "M2" ? 2.4 : t == "M2.5" ? 2.9 : 3.4;
 module eixo(d) rotate([0, acos(d[2] / norm(d)), atan2(d[1], d[0])]) children();
 
 // ======================= MEDIDAS (datasheets) =======================
-PLACA = [560, 700, 6];                        // placa de montagem de PP (ESTIMADO)
-TR_L = 520; TR_X0 = 20; TR_H = 35; TR_P = 7.5;  // trilho TS35 × 7,5 (EN 60715)
+// T220: gabinete Fibox ARCA 806030 (ficha Fibox, desenho: 800 × 600 × 300 por fora, 303 com a porta; abertura de 748,5 ×
+// 548,5; furos de parede Ø8 a 690 × 490; fundo de 8,5 + 4,5 até a placa; porta de 50). Placa MPS ARCA 8060 730 × 530 × 2
+// (vem com a caixa). A placa fica centrada na abertura; o piso de dentro é z = 0 (a bateria apoia nele).
+ARCA = [600, 303, 800];                       // largura x, profundidade y (com a porta), altura z
+ARCA_AB = [548.5, 748.5];                     // abertura de dentro (x, z)
+ARCA_FUNDO = 8.5 + 4.5;                       // da face de fora do fundo até a face de trás da placa (desenho lateral)
+ARCA_PORTA = 50; ARCA_PAREDE = 4.5;           // profundidade da porta (desenho); parede da porta ESTIMADO
+PLACA = [530, 730, 2];                        // MPS ARCA 8060
+PL_X0 = 0; PL_Z0 = (ARCA_AB[1] - PLACA[1]) / 2;   // placa centrada na abertura (9,25 de cada lado)
+GX0 = PL_X0 - (ARCA_AB[0] - PLACA[0]) / 2 - (ARCA[0] - ARCA_AB[0]) / 2;   // x da face de fora da esquerda
+GZ0 = -(ARCA[2] - ARCA_AB[1]) / 2;            // z da face de fora de baixo (o piso de dentro em z = 0)
+GY0 = -PLACA[2] - ARCA_FUNDO;                 // y da face de fora do fundo
+Y_PORTA_IN = GY0 + ARCA[1] - ARCA_PAREDE;     // face de dentro da porta (limite da frente para peças e cabos)
+TR_L = 520; TR_X0 = 5; TR_H = 35; TR_P = 7.5;  // trilho TS35 × 7,5 (EN 60715)
 Z_T1 = 360; Z_T2 = 630;                       // eixo do trilho de potência e do de sinais (ESTIMADO; T194: +160 pela bateria de lítio)
 DRC = [110, 125.2, 150.7];                    // T194: DRS-480-24, L × A × P (DRS-480-SPEC: "110*125.2*150.7mm"); bornes ESTIMADO na posição dos da DRC
 DDR = [35, 90, 54.5];                         // DDR-30G: L × A × P sem o clipe (DDR-30-SPEC p. 2, 4)
@@ -103,12 +117,12 @@ F_PI = [for (f = PICO_PARAF) ["pico-caixa (inox M2)", [X_PI + f[0], Y_CAIXA + Y_
 // tampa: 4 M3 escareados nos ressaltos
 F_TAMPA = [for (x = TAMPA_X, z = TAMPA_Z) ["tampa-caixa (inox M3)", [X_PI + x, Y_CAIXA + CX[1] + T_TAMPA, Z_CAIXA + z], [0, -1, 0], T_TAMPA, "esc", "ins", "M3"]];
 // trilhos na placa de montagem: M3 a cada 100 mm, porca de nylon por trás da placa (os furos do trilho são de 5,2)
-F_TRILHO = [for (z = [Z_T1, Z_T2], x = [TR_X0 + 10 : 100 : TR_X0 + TR_L - 10]) ["trilho-placa (inox M3)", [x, 1, z], [0, -1, 0], 1, "pan", "ins", "M3"]];   // porca rebite M3 cravada na placa de PP (rosca na placa; não precisa de acesso por trás)
+F_TRILHO = [for (z = [Z_T1, Z_T2], x = [TR_X0 + 10 : 100 : TR_X0 + TR_L - 10]) ["trilho-placa (inox M3)", [x, 1, z], [0, -1, 0], 1 + PLACA[2], "pan", "porca_livre", "M3"]];   // T220: placa de 2 mm da Fibox: M3 com porca autotravante atrás (os trilhos vão na placa na bancada, antes de ela entrar na caixa; atrás sobram 4,5 até o fundo)
 function FIXADORES() = concat(F_PI, F_TAMPA, F_TRILHO);
 
 // ======================= PEÇAS COMPRADAS =======================
-module placa() color(C_PP) difference() { translate([0, -PLACA[2], 0]) cube([PLACA[0], PLACA[2], PLACA[1]]);
-  for (f = F_TRILHO) translate(f[1] + [0, -f[3] + 0.3, 0]) rotate([90, 0, 0]) cylinder(d = d_ins("M3"), h = l_ins("M3") + 0.6, $fn = 20); }   // furos das porcas rebite
+module placa() color("#c9ccc8") difference() { translate([PL_X0, -PLACA[2], PL_Z0]) cube([PLACA[0], PLACA[2], PLACA[1]]);
+  for (f = F_TRILHO) translate(f[1] + [0, 0.5, 0]) rotate([90, 0, 0]) cylinder(d = d_passa("M3"), h = f[3] + 2, $fn = 20); }   // T220: furos passantes das M3
 module trilho(zc) color(C_ALU) translate([TR_X0, 0, zc - TR_H / 2]) difference() {
   union() { translate([0, 0, 4]) cube([TR_L, 1, 27]); translate([0, 0, 4]) cube([TR_L, TR_P, 1]); translate([0, 0, 30]) cube([TR_L, TR_P, 1]);
             translate([0, TR_P - 1, 0]) cube([TR_L, 1, 5]); translate([0, TR_P - 1, 30]) cube([TR_L, 1, 5]); }
@@ -125,6 +139,18 @@ module wago(k) color(k % 3 == 2 ? "#3b6fb6" : C_WAGO) translate([X_WAGO + k * WA
 module rs485() { color("#f2f2ee") translate([X_RS, TR_P, ZB_RS]) cube([RS[0], RS[2], RS[1]]);              // caixa ABS branca
   color("#2e9e4f") translate([X_RS + 3, TR_P + RS[2] - 0.5, ZB_RS + 22]) cube([RS[0] - 6, 1, 47.3]);              // painel verde (47,3 de altura)
   color("#2e9e4f") for (z = [ZT_RS - 4, ZB_RS + 4]) translate([X_RS + 1, TR_P + RS[2] - 22, z - 3]) cube([RS[0] - 2, 10, 6]); }   // bornes
+// T220: gabinete (base com a abertura da frente) e porta; prensa-cabo M20 do cabo de rede no piso (Ø20,5)
+X_GL = X_DRC + 31; Y_GL = 40;
+module gabinete() color("#c8c9c4") difference() {
+  translate([GX0, GY0, GZ0]) cube([ARCA[0], ARCA[1] - ARCA_PORTA, ARCA[2]]);
+  translate([GX0 + (ARCA[0] - ARCA_AB[0]) / 2, GY0 + 8.5, 0])   /* fundo de 8,5; a placa fica 4,5 à frente dele */ cube([ARCA_AB[0], ARCA[1], ARCA_AB[1]]);
+  translate([X_GL, Y_GL, GZ0 - 1]) cylinder(d = 20.5, h = -GZ0 + 2);
+  for (i = [-1, 1], j = [-1, 1]) translate([GX0 + ARCA[0] / 2 + i * 245, GY0 - 1, GZ0 + ARCA[2] / 2 + j * 345]) rotate([-90, 0, 0]) cylinder(d = 8, h = 10);   // furos de parede 490 × 690
+}
+module porta() color("#d4d5d0") difference() {
+  translate([GX0, GY0 + ARCA[1] - ARCA_PORTA, GZ0]) cube([ARCA[0], ARCA_PORTA, ARCA[2]]);
+  translate([GX0 + ARCA_PAREDE, GY0 + ARCA[1] - ARCA_PORTA - 1, GZ0 + ARCA_PAREDE]) cube([ARCA[0] - 2 * ARCA_PAREDE, ARCA_PORTA - ARCA_PAREDE + 1, ARCA[2] - 2 * ARCA_PAREDE]);
+}
 module bateria(k) color(C_BAT) translate([BX, 12, 0]) cube(BAT);   // no piso do gabinete, à frente da placa, sob o trilho de potência
 module pico() translate([X_PI, Y_CAIXA, Z_CAIXA]) {
   color(C_PCB) translate([PI_X0, Y_PI, PI_Z0]) difference() { cube([PICO[0], PICO[2], PICO[1]]); for (f = PI_FUROS) translate([f[0] - PI_X0, -1, f[1] - PI_Z0]) rotate([-90, 0, 0]) cylinder(d = 2.1, h = 4, $fn = 16); }
@@ -190,7 +216,7 @@ function xw(k) = X_WAGO + (k + 0.5) * WAGO[0];
 function xs(x, k) = x + 12 + 9 * k;          // borne k na face de cima/baixo de um módulo DDR (35 de largura)
 function xs15(k) = X_DDR5 + 4.5 + 8.5 * k;   // borne k da DDR-15G-5 (17,5 de largura; ESTIMADO pela família DDR)
 BAT_T = [[BX + 30, 12 + BAT[1] / 2, BAT[2]], [BX + BAT[0] - 30, 12 + BAT[1] / 2, BAT[2]]];   // bornes − e + em cima, um em cada ponta (ESTIMADO)
-CAB_REDE = [[X_DRC + 31, Y_DRC_B, ZB_DRC - 3.8], [X_DRC + 31, Y_DRC_B, 40], [X_DRC + 31, 40, 4]];
+CAB_REDE = [[X_DRC + 31, Y_DRC_B, ZB_DRC - 3.8], [X_DRC + 31, Y_DRC_B, 40], [X_GL, Y_GL, 40], [X_GL, Y_GL, GZ0 - 30]];   // T220: sai pelo prensa-cabo M20 do piso
 // em cima: cada fio sobe até um nível só dele, corre em x na pista y da origem e desce no borne (destinos ordenados para
 // nenhuma horizontal cruzar a descida de outro fio); embaixo: cada fio desce a um nível só dele, passa para uma pista y
 // só dele (à frente de tudo) e corre em x até o destino
@@ -260,13 +286,15 @@ module cabos() for (c = CABOS()) cabo(c[2], c[1], search("−", c[0]) != [] || s
 
 // ======================= LISTA DE PEÇAS, MONTADA, PEÇA =======================
 LISTA_PECAS = [
-  ["placa", 1, "ambiente"],
+  ["gabinete", 1, "comprada"], ["placa", 1, "comprada"],
   ["caixa_pico", 1, "impressa"], ["tampa_pico", 1, "impressa"],
   ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 3, "comprada"], ["nivel", 1, "comprada"], ["rele", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
   ["bateria", 1, "comprada"], ["pico", 1, "comprada"], ["rs485", 1, "comprada"], ["cabos", 1, "cabo"]];
 module montada(n, k = 0) {
   if (MARCO) translate([X_PI, Y_CAIXA, Z_CAIXA]) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
   if (n == "placa") placa();
+  else if (n == "gabinete") gabinete();
+  else if (n == "porta") porta();
   else if (n == "caixa_pico") caixa_pi();
   else if (n == "tampa_pico") tampa_pi();
   else if (n == "trilho") trilho(k == 0 ? Z_T1 : Z_T2);
@@ -291,6 +319,8 @@ module peca(n) {
 // ======================= CONJUNTO =======================
 EXP = vista == "explodida" ? 1 : 0;
 module c8_conjunto() {
+  if (mostrar_gabinete) gabinete();
+  if (mostrar_porta) porta();
   placa();
   translate([0, 0, 0]) { trilho(Z_T1); trilho(Z_T2); }
   translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); ddr(2); nivel(); rele(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }

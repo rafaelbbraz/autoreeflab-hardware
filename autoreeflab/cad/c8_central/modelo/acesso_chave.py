@@ -20,7 +20,7 @@ import validar_juntas as vj
 
 # pecas/bancada: prefixos do nome da peça ("trava_vidro#2" = só aquela cópia)
 ETAPAS = [
-    dict(passo="1 trilhos na placa de montagem (bancada, placa deitada): 12 M3 nas porcas rebite",
+    dict(passo="1 trilhos na placa de montagem (bancada, placa deitada): 12 M3 com porca atrás da placa (T220)",
          bancada=["placa", "trilho"], grupos=["trilho-placa (inox M3)"]),
     dict(passo="2 Pico W na caixa (bancada, caixa de costas na mesa): 2 M2 na ponta fechada",
          bancada=["caixa_pico", "pico"], grupos=["pico-caixa (inox M2)"]),
