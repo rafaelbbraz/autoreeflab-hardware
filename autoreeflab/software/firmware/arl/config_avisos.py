@@ -9,6 +9,8 @@
 #   VAZAMENTO: no contato NF (11-12) do 72.01, que fecha quando um sensor molha (ou o 72.01 fica sem energia)
 #              → 0 = VAZAMENTO, 1 = normal (o único que é alarme em 0)
 # Pinos: ESTIMADOS até a placa (GP2–GP5 livres no Pico W; GP0/1 ficam para a UART de depuração).
+# T218: a carga da bateria vem da DRS-480 por Modbus RTU (arl/drs_modbus.py) num transceptor RS-485 de 3,3 V na UART1
+# (GP8 = TX, GP9 = RX, GP10 = direção), 115 200 8N1 (manual da DRS, T216). Pinos ESTIMADOS até a placa.
 
 
 class Avisos:
@@ -29,3 +31,8 @@ class Avisos:
     TELA_CALADA_MS = 60000
     VOLTA_LAB_MS = 300000          # depois de entregar na nuvem, volta à rede da tela; tenta a tela de novo a cada 5 min
     WDT_MS = 8000
+    # T218: bateria (Modbus da DRS). A leitura completa leva ~6 × 7 ms; vai para a tela junto da fila a cada BATERIA_MS.
+    BATERIA_MS = 60000
+    RS485_UART = 1
+    RS485_TX, RS485_RX, RS485_DIR = 8, 9, 10
+    RS485_BAUD = 115200

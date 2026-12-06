@@ -159,3 +159,55 @@ def test_troca_de_rede_e_tempo_limite():
     assert rede("casa") and w.ssid == "casa"
     w2 = _Wlan(False); rede2 = R.trocar_rede(w2, {"lab": ("arl-lab", "a"), "casa": ("casa", "b")}, lambda: t[0], lambda t0: t[0] - t0, dormir)
     t0 = t[0]; assert not rede2("lab") and t[0] - t0 >= R.CONECTA_MS
+
+
+# ---- T218: bateria (Modbus da DRS) junto dos avisos -------------------------------------------------------------
+class MundoBat(Mundo):
+    def __init__(self):
+        super().__init__(); self.lidas = 0; self.bats = []; self.drs_ok = True
+
+    def av(self):
+        return Avisador(Avisos, ler=lambda p: self.pinos[p], para_tela=self._tela2, para_nuvem=self._nuvem,
+                        rede=self.redes.append, agora=lambda: self.t, desde=lambda t0: self.t - t0, bateria=self._drs)
+
+    def _drs(self):
+        self.lidas += 1
+        if not self.drs_ok:
+            raise OSError("sem resposta")
+        return {"vbat_V": 26.5, "iout_A": 2.9, "falhas": []}
+
+    def _tela2(self, avs, bateria=None):
+        if self.tela_ok:
+            self.na_tela.extend(avs)
+            if bateria:
+                self.bats.append(bateria)
+        return self.tela_ok
+
+
+def test_bateria_vai_para_a_tela_a_cada_minuto():
+    m = MundoBat(); a = m.av(); m.rodar(a, 180000)
+    assert m.lidas == 3 and len(m.bats) == 3 and m.na_tela == [] and m.redes == []
+
+
+def test_tela_fora_a_bateria_nao_vira_conexao_a_cada_volta_nem_vai_para_a_casa():
+    m = MundoBat(); m.tela_ok = False; a = m.av()
+    tentativas = []
+    orig = m._tela2
+    a.para_tela = lambda avs, bateria=None: (tentativas.append(1), orig(avs, bateria))[1]
+    m.rodar(a, 120000)
+    assert len(tentativas) <= 120000 // Avisos.REENVIO_MS + 1
+    assert m.redes == []                                   # só bateria não é alarme: não troca de rede
+    m.tela_ok = True; m.rodar(a, 10000)
+    assert len(m.bats) == 1                                # a mais nova, uma vez
+
+
+def test_drs_calada_nao_atrapalha_os_avisos():
+    m = MundoBat(); m.drs_ok = False; a = m.av()
+    m.pinos[5] = 0; m.rodar(a, 1000)
+    assert [(x["sinal"], x["ativo"]) for x in m.na_tela] == [("vazamento", True)] and m.bats == []
+
+
+def test_alarme_e_bateria_na_mesma_mensagem():
+    m = MundoBat(); a = m.av()
+    m.pinos[2] = 1; m.rodar(a, 500)
+    assert m.na_tela[0]["sinal"] == "falta_de_luz" and len(m.bats) == 1

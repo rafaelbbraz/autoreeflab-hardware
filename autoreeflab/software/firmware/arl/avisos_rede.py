@@ -22,17 +22,20 @@ except Exception:
     BOOT = "%08x" % _r.getrandbits(32)
 
 
-def mensagem(dev, avisos):
-    return (json.dumps({"tipo": "avisos", "dev": dev, "boot": BOOT, "itens": avisos}) + "\n").encode()
+def mensagem(dev, avisos, bateria=None):
+    m = {"tipo": "avisos", "dev": dev, "boot": BOOT, "itens": avisos}
+    if bateria:
+        m["bateria"] = bateria              # T218: leitura da DRS (drs_modbus.DRS.ler)
+    return (json.dumps(m) + "\n").encode()
 
 
 def para_tela(host, porta, dev, timeout=TIMEOUT_S):
-    def enviar(avisos):
+    def enviar(avisos, bateria=None):
         s = None
         try:
             ai = socket.getaddrinfo(host, porta)[0][-1]
             s = socket.socket(); s.settimeout(timeout); s.connect(ai)
-            s.send(mensagem(dev, avisos))
+            s.send(mensagem(dev, avisos, bateria))
             buf = b""
             while not buf.endswith(b"\n") and len(buf) < 256:
                 c = s.recv(64)

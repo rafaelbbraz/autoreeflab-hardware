@@ -8,13 +8,15 @@
 #  2. cada mudança vira um aviso {sinal, ativo, seq} na fila; a fila vai para a TELA (o Edge) até ela confirmar;
 #  3. se há aviso ATIVO sem confirmação há TELA_CALADA_MS, o Pico troca para o Wi-Fi da casa e manda a fila direto para
 #     a NUVEM (o Core avisa o celular); entregue, volta à rede da tela e tenta a tela de novo a cada VOLTA_LAB_MS;
-#  4. o aviso que volta ao normal também é mandado (a tela e a nuvem sabem que passou).
+#  4. o aviso que volta ao normal também é mandado (a tela e a nuvem sabem que passou);
+#  5. (T218) a cada BATERIA_MS lê a DRS por Modbus (bateria(), opcional) e manda a leitura à tela na mesma mensagem dos
+#     avisos; a tela conta a carga e o tempo que resta (Edge: edge/bateria.py). Leitura que não chegou não trava nada.
 # A cigarra e as luzes da porta NÃO dependem disto: são ligadas por fio (T208).
 from arl import tempo as _tempo
 
 
 class Avisador:
-    def __init__(self, cfg, ler, para_tela, para_nuvem, rede, agora=None, desde=None):
+    def __init__(self, cfg, ler, para_tela, para_nuvem, rede, agora=None, desde=None, bateria=None):
         self.cfg = cfg
         self.ler = ler                      # ler(pino) -> 0/1
         self.para_tela = para_tela          # para_tela(lista de avisos) -> True se a tela confirmou
@@ -30,6 +32,9 @@ class Avisador:
         self.ult_envio = None
         self.na_casa = None                                     # instante em que passou para o Wi-Fi da casa
         self.rede_atual = "lab"
+        self.bateria = bateria              # bateria() -> dict da DRS (drs_modbus.DRS.ler) ou None
+        self.ult_bateria = None
+        self.leitura = None                 # última leitura da bateria ainda não entregue à tela
 
     def _alarme(self, nome):
         pino, nivel = self.cfg.SINAIS[nome]
@@ -53,18 +58,41 @@ class Avisador:
     def algum_ativo(self):
         return any(a["ativo"] for a in self.fila)
 
+    def ler_bateria(self):
+        if self.bateria is None:
+            return
+        if self.ult_bateria is not None and self.desde(self.ult_bateria) < self.cfg.BATERIA_MS:
+            return
+        self.ult_bateria = self.agora()
+        try:
+            d = self.bateria()
+        except Exception:
+            d = None
+        if d:
+            self.leitura = d                # a mais nova substitui a que não foi entregue
+
+    def _enviar_tela(self):
+        if self.leitura is None:
+            return self.para_tela(list(self.fila))
+        if self.para_tela(list(self.fila), self.leitura):
+            self.leitura = None
+            return True
+        return False
+
     def passo(self):
         """chamar a cada LEITURA_MS"""
-        self.ler_sinais()
+        if self.ler_sinais():
+            self.ult_envio = None           # aviso novo sai na hora, mesmo que a bateria tenha acabado de ir
+        self.ler_bateria()
         if self.rede_atual == "casa":
             if self.fila and self.para_nuvem(list(self.fila)):
                 self.fila = []
             if not self.fila and self.desde(self.na_casa) >= self.cfg.VOLTA_LAB_MS:
                 self.rede("lab"); self.rede_atual = "lab"; self.ult_tela = self.agora()
             return
-        if self.fila and (self.ult_envio is None or self.desde(self.ult_envio) >= self.cfg.REENVIO_MS):
-            self.ult_envio = self.agora()
-            if self.para_tela(list(self.fila)):
+        if (self.fila or self.leitura is not None) and (self.ult_envio is None or self.desde(self.ult_envio) >= self.cfg.REENVIO_MS):
+            self.ult_envio = self.agora()   # só a bateria também espera REENVIO_MS: tela fora não vira conexão a cada volta
+            if self._enviar_tela() and self.fila:
                 self.fila = []; self.ult_tela = self.agora()
         if not self.fila:
             self.ult_tela = self.agora()
