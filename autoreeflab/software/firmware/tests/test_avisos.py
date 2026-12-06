@@ -6,7 +6,7 @@ from arl.config_avisos import Avisos
 class Mundo:
     def __init__(self):
         self.t = 0
-        self.pinos = {2: 0, 3: 0, 4: 0, 5: 1}          # tudo normal (veja config_avisos.py)
+        self.pinos = {2: 0, 3: 0, 4: 0, 5: 1, 6: 0}          # tudo normal (veja config_avisos.py)
         self.tela_ok = True
         self.nuvem_ok = True
         self.na_tela, self.na_nuvem, self.redes = [], [], []
@@ -211,3 +211,9 @@ def test_alarme_e_bateria_na_mesma_mensagem():
     m = MundoBat(); a = m.av()
     m.pinos[2] = 1; m.rodar(a, 500)
     assert m.na_tela[0]["sinal"] == "falta_de_luz" and len(m.bats) == 1
+
+
+def test_fonte_parada_e_alarme_quando_o_contato_do_drdn_abre():
+    m = Mundo(); a = m.av()
+    m.pinos[6] = 1; m.rodar(a, 1000)
+    assert [(x["sinal"], x["ativo"]) for x in m.na_tela] == [("fonte_parada", True)]

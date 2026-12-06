@@ -231,3 +231,25 @@ Na porta do móvel, junto do botão de emergência (todos Schneider Harmony XB5,
 - **Onde fica:** com 800 de altura ele **não entra** no gabinete de 650 × 650 × 800 sob o tampo (B3). Fica em pé no piso,
   ao lado da bancada, preso na parede pelos 4 furos de Ø8 (a bateria de 20,3 kg apoia no fundo dele). **ESTIMADO** até
   conferir o lugar na planta.
+
+## Fonte reserva: a bateria assume sozinha se a DRS quebrar (T223, projeto; o modelo entra no T224)
+**Problema:** a DRS-480 é ao mesmo tempo a fonte e o carregador. Se ela queimar, a bateria fica presa nos bornes dela e o
+laboratório apaga, com bateria cheia ao lado. **Regra do projeto:** nada manual (o usuário quer tudo automático).
+- **Peça:** Mean Well **DRDN40-24**, módulo de redundância de trilho (`datasheets/DRDN40-SPEC.pdf`, 31/03/2026): **2 entradas**
+  de 19–29 V, **40 A por entrada**, queda **≤ 0,3 V**, corrente reversa ≤ 1 mA (MOSFET: uma entrada não alimenta a outra),
+  98 %, 1,5 W parado, contato **DC OK por entrada** (30 V / 1 A, fechado com a entrada boa), convecção natural, −40…+80 °C,
+  **55 × 125,2 × 100 mm**, 0,5 kg, no trilho de 35 mm.
+- **Ligação:**
+  - **entrada 1:** saída +V/−V da DRS;
+  - **entrada 2:** Bat+ por um **fusível de 7,5 A** e pelo **contato NF de um relé Finder 38.51** cuja bobina é alimentada
+    pela própria saída da DRS. Com a DRS boa a bobina está energizada e o NF aberto: a bateria só carrega pela DRS (sem
+    ficar trocando carga e descarga, o que aconteceria com a bateria cheia, 26–29 V, ligada direto acima dos 24 V da DRS).
+    **Se a DRS para, a bobina cai, o NF fecha e a bateria alimenta o barramento pelo DRDN40**, sem programa nenhum;
+  - **saída:** o barramento de 24 V (bornes WAGO) que hoje vem direto da DRS.
+- **Faixa:** a bateria vai de 29,2 V (cheia) a 20 V (corte do BMS); o DRDN40 aceita 19–29 V e as DDR da central aceitam
+  essa faixa na entrada. **ESTIMADO:** a troca leva o tempo de queda do relé (≤ ~10 ms) e os 320 µF da saída do DRDN40
+  seguram parte disso; conferir no protótipo se o Pico e a torre atravessam a troca sem reiniciar.
+- **Aviso:** o contato **DC OK da entrada 1** vai ao **GP6** do Pico dos avisos (contato seco com o mesmo pull-up dos
+  outros): aberto = sinal **`fonte_parada`**, que chega à tela como os outros avisos (firmware e Edge já conhecem o sinal).
+- **Cabe:** o trilho de potência usa 379,8 de 520 mm; o DRDN40 (55) e o 2º 38.51 (15,8) cabem nos ~140 que sobram.
+- **Limite:** com a DRS parada, a bateria não recarrega; a tela avisa e o tempo restante segue a conta da bateria (T218).

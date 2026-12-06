@@ -6,6 +6,7 @@
 #   AC_OK    : contato "AC fail" da DRS-480-24, fechado com rede ("ON: AC OK") → 38.81 conduz → 0 = normal, 1 = FALTA DE LUZ
 #   BAT_OK   : contato "Battery low" da DRS, fechado com bateria boa ("ON: Battery OK") → 0 = normal, 1 = BATERIA BAIXA
 #   RELE_ON  : em paralelo com a bobina do 38.51 (laço fechado = bobina energizada) → 0 = normal, 1 = RELÉ CORTADO
+#   FONTE_PARADA (T223): contato seco Alarm1 do DRDN40 (30 V / 1 A), fechado com a entrada 1 (DRS) boa
 #   VAZAMENTO: no contato NF (11-12) do 72.01, que fecha quando um sensor molha (ou o 72.01 fica sem energia)
 #              → 0 = VAZAMENTO, 1 = normal (o único que é alarme em 0)
 # Pinos: ESTIMADOS até a placa (GP2–GP5 livres no Pico W; GP0/1 ficam para a UART de depuração).
@@ -23,6 +24,8 @@ class Avisos:
         "bateria_baixa": (3, 1),
         "rele_cortado": (4, 1),
         "vazamento": (5, 0),
+        "fonte_parada": (6, 1),    # T223: contato "DC OK" da entrada 1 (DRS) do Mean Well DRDN40-24, seco, no GP6 com o
+                                   # pull-up: fechado = a DRS entrega (0); aberto = a DRS parou e a bateria assumiu direto (1)
     }
     LEITURA_MS = 100               # lê os 4 pinos a cada 100 ms
     FIRME = 3                      # 3 leituras iguais seguidas (300 ms) para aceitar uma mudança: tira repique
