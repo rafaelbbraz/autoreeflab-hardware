@@ -155,7 +155,10 @@ Sondas e fluorímetro ainda não têm hardware desenhado: `config_sondas.py` (EZ
 - Não testado em placa: `hal_pico.py`, `wifi.py` e os drivers só foram importados, compilados (`mpy-cross`) e exercitados
   com um I2C falso.
 
-## Pico dos avisos (central de energia) · falta
-`arl/avisos.py` é a lógica, testada no PC. Falta ligá-la no `main.py` do Pico: as 2 redes no `config_local.py` (a da tela e a da casa),
-a troca de rede (`network.WLAN.connect`) e o envio para a nuvem (HTTPS do Core, com o token do aparelho), e a mensagem
-`evt aviso` no contrato (hoje a forma {sinal, ativo, seq} é só deste módulo; vira contrato 1.2).
+## Pico dos avisos (central de energia)
+`INSTRUMENTO = "avisos"` no `config_local.py` (com `TELA_HOST`, `PORTA_AVISOS`, `CASA_SSID`/`CASA_SENHA`, `NUVEM_URL`,
+`NUVEM_TOKEN`; ver o exemplo): o `main.py` lê os 4 pinos (GP2–GP5, pull-up externo) a cada 100 ms com watchdog de 8 s e
+usa `arl/avisos.py` (lógica) + `arl/avisos_rede.py` (TCP até a tela, HTTPS até a nuvem, troca de Wi-Fi), tudo com
+tempo-limite curto. Testado no PC (`test_avisos.py`, 12 testes, com servidor TCP de verdade); compila no `mpy-cross`.
+**Falta:** o lado da tela (o Edge ouvir em 7071 e responder `{"ok":true}`), o endpoint no Core e o `evt aviso` no
+contrato 1.2 (hoje a forma `{tipo:"avisos", dev, itens:[{sinal, ativo, seq}]}` é só destes módulos).

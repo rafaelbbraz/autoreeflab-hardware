@@ -93,3 +93,68 @@ def test_aviso_que_ja_passou_nao_troca_de_rede():
     # a fila tem "bateria_baixa" ativo e depois normal: ainda há um ATIVO não confirmado, então vai para a nuvem
     assert m.redes == ["casa"]
     assert [(x["sinal"], x["ativo"]) for x in m.na_nuvem] == [("bateria_baixa", True), ("bateria_baixa", False)]
+
+
+# ---- T210: as funções de rede de verdade (arl/avisos_rede.py) ----
+import json as _json, socket as _socket, threading as _th
+from arl import avisos_rede as R
+
+
+def _servidor(resposta):
+    srv = _socket.socket(); srv.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 0)); srv.listen(1); recebido = []
+    def atender():
+        c, _ = srv.accept(); buf = b""
+        while not buf.endswith(b"\n"):
+            buf += c.recv(64)
+        recebido.append(_json.loads(buf))
+        if resposta is not None:
+            c.send(resposta)
+        c.close(); srv.close()
+    _th.Thread(target=atender, daemon=True).start()
+    return srv.getsockname()[1], recebido
+
+
+def test_tela_confirma_com_ok():
+    porta, rec = _servidor(b'{"ok":true}\n')
+    assert R.para_tela("127.0.0.1", porta, "avisos")([{"sinal": "vazamento", "ativo": True, "seq": 1}])
+    assert rec[0] == {"tipo": "avisos", "dev": "avisos", "itens": [{"sinal": "vazamento", "ativo": True, "seq": 1}]}
+
+
+def test_tela_sem_ok_ou_fora_nao_confirma():
+    porta, _ = _servidor(b'{"ok":false}\n')
+    assert not R.para_tela("127.0.0.1", porta, "avisos")([{"sinal": "vazamento", "ativo": True, "seq": 1}])
+    s = _socket.socket(); s.bind(("127.0.0.1", 0)); livre = s.getsockname()[1]; s.close()
+    assert not R.para_tela("127.0.0.1", livre, "avisos", timeout=0.5)([{"sinal": "x", "ativo": True, "seq": 1}])
+
+
+class _Resp:
+    def __init__(self, c): self.status_code = c
+    def close(self): pass
+
+
+def test_nuvem_aceita_so_2xx_e_manda_o_token():
+    vistos = []
+    def post(url, data=None, headers=None):
+        vistos.append((url, _json.loads(data), headers["Authorization"])); return _Resp(201)
+    assert R.para_nuvem("https://core.exemplo/api/avisos", "abc", "avisos", post=post)([{"sinal": "falta_de_luz", "ativo": True, "seq": 3}])
+    assert vistos[0][2] == "Bearer abc" and vistos[0][1]["itens"][0]["sinal"] == "falta_de_luz"
+    assert not R.para_nuvem("u", "t", "avisos", post=lambda *a, **k: _Resp(503))([])
+    def cai(*a, **k): raise OSError("sem rede")
+    assert not R.para_nuvem("u", "t", "avisos", post=cai)([])
+
+
+class _Wlan:
+    def __init__(self, conecta): self.conecta, self.ssid, self.ok = conecta, None, False
+    def disconnect(self): self.ok = False
+    def connect(self, ssid, senha): self.ssid = ssid; self.ok = self.conecta
+    def isconnected(self): return self.ok
+
+
+def test_troca_de_rede_e_tempo_limite():
+    t = [0]
+    def dormir(ms): t[0] += ms
+    w = _Wlan(True); rede = R.trocar_rede(w, {"lab": ("arl-lab", "a"), "casa": ("casa", "b")}, lambda: t[0], lambda t0: t[0] - t0, dormir)
+    assert rede("casa") and w.ssid == "casa"
+    w2 = _Wlan(False); rede2 = R.trocar_rede(w2, {"lab": ("arl-lab", "a"), "casa": ("casa", "b")}, lambda: t[0], lambda t0: t[0] - t0, dormir)
+    t0 = t[0]; assert not rede2("lab") and t[0] - t0 >= R.CONECTA_MS
