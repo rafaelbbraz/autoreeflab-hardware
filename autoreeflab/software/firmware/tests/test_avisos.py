@@ -118,7 +118,8 @@ def _servidor(resposta):
 def test_tela_confirma_com_ok():
     porta, rec = _servidor(b'{"ok":true}\n')
     assert R.para_tela("127.0.0.1", porta, "avisos")([{"sinal": "vazamento", "ativo": True, "seq": 1}])
-    assert rec[0] == {"tipo": "avisos", "dev": "avisos", "itens": [{"sinal": "vazamento", "ativo": True, "seq": 1}]}
+    assert rec[0] == {"tipo": "avisos", "dev": "avisos", "boot": R.BOOT, "itens": [{"sinal": "vazamento", "ativo": True, "seq": 1}]}
+    assert len(R.BOOT) == 8
 
 
 def test_tela_sem_ok_ou_fora_nao_confirma():

@@ -14,9 +14,16 @@ except ImportError:
 TIMEOUT_S = 2
 CONECTA_MS = 10000
 
+try:
+    import os as _os
+    BOOT = "".join("%02x" % b for b in _os.urandom(4))     # sorteado a cada partida: o Edge sabe quando o seq recomeça
+except Exception:
+    import random as _r
+    BOOT = "%08x" % _r.getrandbits(32)
+
 
 def mensagem(dev, avisos):
-    return (json.dumps({"tipo": "avisos", "dev": dev, "itens": avisos}) + "\n").encode()
+    return (json.dumps({"tipo": "avisos", "dev": dev, "boot": BOOT, "itens": avisos}) + "\n").encode()
 
 
 def para_tela(host, porta, dev, timeout=TIMEOUT_S):
