@@ -160,8 +160,8 @@ Sondas e fluorímetro ainda não têm hardware desenhado: `config_sondas.py` (EZ
 `NUVEM_TOKEN`; ver o exemplo): o `main.py` lê os 4 pinos (GP2–GP5, pull-up externo) a cada 100 ms com watchdog de 8 s e
 usa `arl/avisos.py` (lógica) + `arl/avisos_rede.py` (TCP até a tela, HTTPS até a nuvem, troca de Wi-Fi), tudo com
 tempo-limite curto. Testado no PC (`test_avisos.py`, 12 testes, com servidor TCP de verdade); compila no `mpy-cross`.
-**Bateria (T217/T218):** `arl/drs_modbus.py` lê a DRS-480-24 por Modbus RTU (RS-485 na UART1: GP8 TX, GP9 RX, GP10
-direção, 115 200 8N1; pinos ESTIMADOS até a placa): tensão, corrente e temperatura da bateria, tensão e corrente de saída e
+**Bateria (T217/T218):** `arl/drs_modbus.py` lê a DRS-480-24 por Modbus RTU (conversor isolado Waveshare TTL TO RS485 (B)
+na UART1: GP8 TX, GP9 RX, sem pino de direção; 115 200 8N1; pinos ESTIMADOS até a placa): tensão, corrente e temperatura da bateria, tensão e corrente de saída e
 as falhas. A cada 60 s a leitura vai para a tela na mesma mensagem dos avisos (campo `bateria`); a tela conta a carga e
 o tempo restante (`edge/bateria.py`). Um aviso novo sai na hora, mesmo logo depois de uma leitura; a DRS calada não
 atrapalha os avisos; só bateria nunca troca o Pico para a rede da casa. Testes: `test_drs_modbus.py` (10, conferidos

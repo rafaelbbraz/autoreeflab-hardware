@@ -53,6 +53,7 @@ PICO = [51, 21, 1];                           // Pico W: 51 × 21 × 1, furos Ø
 REL = [6.2, 87.8, 72.1];                      // Finder 38.51 borne de parafuso (série 38 p. 13)
 WAGO = [5.2, 48.5, 32.9];                     // WAGO 2002-1201: largura, profundidade no trilho, altura acima do trilho
 N_WAGO = 16;
+RS = [23.3, 91.6, 58.7];                       // T219: Waveshare TTL TO RS485 (B), L × A × P com o clipe (ficha: "91.6 × 58.7 × 23.3mm", trilho 35 mm)
 SSR = [6.2, 87.8, 72.1];                       // Finder 38.81 (relé de estado sólido 24 V DC → saída 6 A / 24 V DC; série 38 p. 2, 10, 13)
 N_SSR = 4;                                    // AC OK, Bat. Low, estado do relé de segurança e (T207) vazamento (NF do 72.01)
 NIV = [35, 90, 65];                           // T207: relé de nível Finder 72.01 (35 mm de trilho pelo resumo da série 72; altura e fundo ESTIMADO)
@@ -88,6 +89,8 @@ TAMPA_X = [12, 52]; TAMPA_Z = [T + 4, CX[2] - T - 4];   // 4 ressaltos da tampa 
 X_PI = 300;                                   // canto esquerdo da caixa no trilho de sinais
 Y_CAIXA = TR_P;                               // a costa da caixa encosta na frente do trilho
 Z_CAIXA = Z_T2 - CX[2] / 2;
+X_RS = X_PI - 10 - RS[0];                     // T219: conversor RS-485 isolado no trilho de sinais, à esquerda da caixa (ponta fechada)
+ZT_RS = Z_T2 + RS[1] / 2; ZB_RS = Z_T2 - RS[1] / 2; Y_RS_B = TR_P + RS[2] - 12;   // bornes: TTL em cima (RXD TXD GND VCC), RS-485 embaixo (B− A+ SGND)
 
 // furos do Pico no quadro da caixa: 2 da ponta fechada com parafuso; na ponta do micro-USB a cabeça de um M2 (Ø3,8) encostaria
 // no conector (achado do C4), então lá o Pico só apoia nas 2 colunas
@@ -119,6 +122,9 @@ module nivel() { color("#2f6fae") translate([X_NIV, TR_P, Z_T1 - NIV[1] / 2]) cu
 module rele() color(C_FINDER) translate([X_REL, TR_P, Z_T1 - REL[1] / 2]) cube([REL[0], REL[2] - 3.5, REL[1]]);   // 72,1 contam os 3,5 que entram no perfil do trilho
 module ssr(k) color("#3b6fb6") translate([xssr(k), TR_P, Z_T1 - SSR[1] / 2]) cube([SSR[0], SSR[2] - 3.5, SSR[1]]);
 module wago(k) color(k % 3 == 2 ? "#3b6fb6" : C_WAGO) translate([X_WAGO + k * WAGO[0], TR_P, Z_T1 - WAGO[1] / 2]) cube([WAGO[0] - 0.05, WAGO[2], WAGO[1]]);
+module rs485() { color("#f2f2ee") translate([X_RS, TR_P, ZB_RS]) cube([RS[0], RS[2], RS[1]]);              // caixa ABS branca
+  color("#2e9e4f") translate([X_RS + 3, TR_P + RS[2] - 0.5, ZB_RS + 22]) cube([RS[0] - 6, 1, 47.3]);              // painel verde (47,3 de altura)
+  color("#2e9e4f") for (z = [ZT_RS - 4, ZB_RS + 4]) translate([X_RS + 1, TR_P + RS[2] - 22, z - 3]) cube([RS[0] - 2, 10, 6]); }   // bornes
 module bateria(k) color(C_BAT) translate([BX, 12, 0]) cube(BAT);   // no piso do gabinete, à frente da placa, sob o trilho de potência
 module pico() translate([X_PI, Y_CAIXA, Z_CAIXA]) {
   color(C_PCB) translate([PI_X0, Y_PI, PI_Z0]) difference() { cube([PICO[0], PICO[2], PICO[1]]); for (f = PI_FUROS) translate([f[0] - PI_X0, -1, f[1] - PI_Z0]) rotate([-90, 0, 0]) cylinder(d = 2.1, h = 4, $fn = 16); }
@@ -227,7 +233,18 @@ CAB_GPIO = [[xssr(1) + 3.1, Y_SSR_B, ZT_SSR + 3], [xssr(1) + 3.1, Y_SSR_B, ZT_SS
 // acima do cabo dos sinais
 Z_5V = Z_CAIXA + PI_Z0 + PICO[1] + 4;
 CAB_USB = [[xs15(0) + 4, Y_DDR_B, ZT_DDR + 1.5], [xs15(0) + 4, Y_DDR_B, ZT_DRC + 77], [X_PI + CX[0] + 22, Y_DDR_B, ZT_DRC + 77],
-           [X_PI + CX[0] + 22, Y_DENTRO + 1, ZT_DRC + 77], [X_PI + CX[0] + 22, Y_DENTRO + 1, Z_5V], [X_PI + PI_X0 + PICO[0] - 6, Y_DENTRO + 1, Z_5V]];
+           [X_PI + CX[0] + 22, Y_DDR_B, 700], [X_PI + CX[0] + 22, Y_DENTRO + 1, 700],      // T219: entra por cima (antes subia na pista de dentro)
+           [X_PI + CX[0] + 22, Y_DENTRO + 1, Z_5V], [X_PI + PI_X0 + PICO[0] - 6, Y_DENTRO + 1, Z_5V]];
+// T219: TTL do conversor (VCC = 3V3 pino 36, GND, RXD ← GP8 TX, TXD → GP9 RX; 4 × 0,25 mm², Ø5 ESTIMADO): sobe dos bornes de
+// cima, passa por cima da caixa, desce pela ponta aberta e corre em x à frente do Pico, entre o cabo dos 38.81 e o micro-USB,
+// até a borda dos GP8/GP9 (pinos 11–12, ~23 mm da ponta do micro-USB; ESTIMADO)
+Z_TTL = Z_CAIXA + PI_Z0 + 4;
+CAB_TTL = [[X_RS + 12, Y_RS_B, ZT_RS + 2.6], [X_RS + 12, Y_RS_B, 715], [X_PI + CX[0] + 30, Y_RS_B, 715], [X_PI + CX[0] + 30, Y_RS_B, Z_TTL],
+           [X_PI + CX[0] + 30, Y_DENTRO, Z_TTL], [X_PI + PI_X0 + PICO[0] - 1.6 - 10.5 * 2.54, Y_DENTRO, Z_TTL]];
+// T219: RS-485 do conversor (B−, A+, SGND) até o RJ45 da DRS (DA = 7, DB = 6, GND_AUX = 8; par trançado, Ø5 ESTIMADO): desce
+// dos bornes de baixo, vai para a pista da frente (y 230, à frente de todos os fios) e chega na frente da DRS (RJ45 ESTIMADO)
+CAB_485 = [[X_RS + 12, Y_RS_B, ZB_RS - 2.6], [X_RS + 12, Y_RS_B, 575], [X_RS + 12, 230, 575], [X_RS + 12, 230, ZT_DRC - 30],
+           [X_DRC + 90, 230, ZT_DRC - 30], [X_DRC + 90, TR_P + DRC[2] + 3, ZT_DRC - 30]];
 function CABOS() = concat(
   [["rede 3 × 1,5 mm² (Ø7 ESTIMADO)", 7, CAB_REDE, 0], ["+24 V DRC → bornes (1,5 mm², Ø3)", 3, CAB_24P, 0], ["0 V DRC → bornes (1,5 mm², Ø3)", 3, CAB_24N, 0],
    ["Bat+ (4 mm², Ø5)", 5, CAB_BATP, 0], ["Bat− (4 mm², Ø5)", 5, CAB_BATN, 0],
@@ -236,7 +253,8 @@ function CABOS() = concat(
   [for (k = [0, 1]) [str("bobina do relé ", k), 2.4, CAB_BOB[k], 0]], [for (k = [0, 1]) [str("12 V da torre ", k), 2.4, CAB_OUT12[k], 0]],
   [for (k = [0, 1]) [str("+24 V → alarme da DRC ", k), 2.4, CAB_ALM_IN[k], 0]], [for (k = [0, 1]) [str("alarme da DRC → 38.81 ", k), 2.4, CAB_ALM_OUT[k], 0]],
   [for (k = [0 : 2]) [str("A2 do 38.81 → 0 V ", k), 2.4, CAB_SSR_N[k], 0]], [["38.81 do estado do relé (paralelo à bobina)", 2.4, CAB_SSR_REL, 0]],
-  [["saídas dos 38.81 → GPIO do Pico (4 × 0,25 mm², Ø5)", 5, CAB_GPIO, 0]]);
+  [["saídas dos 38.81 → GPIO do Pico (4 × 0,25 mm², Ø5)", 5, CAB_GPIO, 0]],
+  [["TTL do conversor RS-485 → Pico (4 × 0,25 mm², Ø5)", 5, CAB_TTL, 0], ["RS-485 → RJ45 da DRS (par trançado, Ø5)", 5, CAB_485, 0]]);
 module cabo(pts, d, cor) color(cor) for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) sphere(d = d, $fn = 12); translate(pts[i + 1]) sphere(d = d, $fn = 12); }
 module cabos() for (c = CABOS()) cabo(c[2], c[1], search("−", c[0]) != [] || search("0 V", c[0]) != [] ? "#222" : c[1] >= 7 ? "#555" : "#c0392b");
 
@@ -245,7 +263,7 @@ LISTA_PECAS = [
   ["placa", 1, "ambiente"],
   ["caixa_pico", 1, "impressa"], ["tampa_pico", 1, "impressa"],
   ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 3, "comprada"], ["nivel", 1, "comprada"], ["rele", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
-  ["bateria", 1, "comprada"], ["pico", 1, "comprada"], ["cabos", 1, "cabo"]];
+  ["bateria", 1, "comprada"], ["pico", 1, "comprada"], ["rs485", 1, "comprada"], ["cabos", 1, "cabo"]];
 module montada(n, k = 0) {
   if (MARCO) translate([X_PI, Y_CAIXA, Z_CAIXA]) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
   if (n == "placa") placa();
@@ -260,6 +278,7 @@ module montada(n, k = 0) {
   else if (n == "wago") wago(k);
   else if (n == "bateria") bateria(k);
   else if (n == "pico") pico();
+  else if (n == "rs485") rs485();
   else if (n == "cabos") cabos();
 }
 // para imprimir (sem suporte): a caixa em pé na ponta fechada (x = 0 na mesa; o clipe, os rasgos e os ressaltos viram
@@ -277,6 +296,7 @@ module c8_conjunto() {
   translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); ddr(2); nivel(); rele(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }
   translate([0, 0, -40 * EXP]) bateria(0);
   translate([0, 40 * EXP, 0]) caixa_pi();
+  translate([0, 60 * EXP, 0]) rs485();
   translate([0, 80 * EXP, 0]) pico();
   if (mostrar_tampa) translate([0, 160 * EXP, 0]) tampa_pi();
   if (mostrar_fixadores && EXP == 0) fixadores_vis();

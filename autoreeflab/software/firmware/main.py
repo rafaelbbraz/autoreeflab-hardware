@@ -28,7 +28,7 @@ def avisos(L):
     av = Avisador(C, ler=lambda p: pinos[p].value(), para_tela=para_tela(L.TELA_HOST, getattr(L, "PORTA_AVISOS", 7071), C.DEV),
                   para_nuvem=para_nuvem(L.NUVEM_URL, L.NUVEM_TOKEN, C.DEV), rede=rede,
                   bateria=DRS(UART(C.RS485_UART, C.RS485_BAUD, tx=Pin(C.RS485_TX), rx=Pin(C.RS485_RX), timeout=10),
-                              Pin(C.RS485_DIR, Pin.OUT, value=0), dormir=tempo.dormir).ler)    # T218
+                              None if C.RS485_DIR is None else Pin(C.RS485_DIR, Pin.OUT, value=0), dormir=tempo.dormir).ler)    # T218
     wdt = WDT(timeout=C.WDT_MS)
     print("AutoReefLab avisos: lendo", ", ".join(C.SINAIS))
     while True:

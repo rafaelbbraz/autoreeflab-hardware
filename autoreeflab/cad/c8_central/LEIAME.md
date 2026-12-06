@@ -192,3 +192,19 @@ Na porta do móvel, junto do botão de emergência (todos Schneider Harmony XB5,
   - **Plano:** o Pico dos avisos lê VBAT, IBAT, a temperatura e o FAULT_STATUS a cada 10 s e manda para a tela; a tela
     conta a carga (Ah entrando e saindo) e mostra quanto tempo resta com o consumo do momento. Nada muda no laço de
     segurança nem nos avisos por relé.
+
+## Conversor RS-485 no trilho (T219)
+- **Peça:** Waveshare **TTL TO RS485 (B)**, conversor isolado de trilho (ficha do produto, cópia lida em PDF):
+  **91,6 × 58,7 × 23,3 mm** (87,3 sem o clipe; painel de 47,3), caixa ABS para trilho de 35 mm; alimentação e sinal TTL de
+  **3,3 a 5 V** com proteção contra inversão; isolação de alimentação e de sinal na placa; TVS, 600 W contra surto e 15 kV
+  ESD no lado RS-485; resistor de **120 Ω ligado por chave** (vem ligado). Bornes: **VCC, GND, TXD, RXD em cima** e **B−, A+,
+  SGND embaixo**. **Sem pino de direção** (o lado TTL só tem TXD e RXD): o conversor vira sozinho, então o firmware não usa
+  pino de direção (`RS485_DIR = None`).
+- **Onde:** no trilho de sinais, 10 mm à esquerda da caixa do Pico (`X_RS`). O cabo TTL (VCC no 3V3 do Pico, GND, RXD ← GP8,
+  TXD → GP9) sobe, passa por cima da caixa e entra pela ponta aberta, entre o cabo dos 38.81 e o micro-USB. O cabo RS-485
+  (par trançado) desce até a pista da frente (y 230) e chega na frente da DRS. **O ponto do RJ45 na DRS está ESTIMADO.**
+  O cabo de 5 V do Pico passou a entrar por cima (z 700), para liberar a passagem do cabo TTL.
+- **Ligação à DRS:** RJ45 pino 7 (DA) → A+, pino 6 (DB) → B−, pino 8 (GND_AUX) → SGND (manual da DRS, T216). Deixar a
+  chave de 120 Ω ligada: são só 2 nós no barramento.
+- **Verificadores:** juntas TUDO PRESO (o conversor preso no trilho de sinais pelo clipe TS35), folga dos cabos OK (todos
+  ≥ 0,5 mm), chave TODOS ALCANÇÁVEIS, imprimibilidade sem mudança.

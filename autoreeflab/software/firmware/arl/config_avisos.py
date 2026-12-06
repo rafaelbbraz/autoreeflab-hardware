@@ -9,8 +9,9 @@
 #   VAZAMENTO: no contato NF (11-12) do 72.01, que fecha quando um sensor molha (ou o 72.01 fica sem energia)
 #              → 0 = VAZAMENTO, 1 = normal (o único que é alarme em 0)
 # Pinos: ESTIMADOS até a placa (GP2–GP5 livres no Pico W; GP0/1 ficam para a UART de depuração).
-# T218: a carga da bateria vem da DRS-480 por Modbus RTU (arl/drs_modbus.py) num transceptor RS-485 de 3,3 V na UART1
-# (GP8 = TX, GP9 = RX, GP10 = direção), 115 200 8N1 (manual da DRS, T216). Pinos ESTIMADOS até a placa.
+# T218/T219: a carga da bateria vem da DRS-480 por Modbus RTU (arl/drs_modbus.py) pelo conversor isolado Waveshare TTL TO
+# RS485 (B) no trilho (3,3–5 V, bornes VCC GND TXD RXD, sem pino de direção: ele vira sozinho) na UART1 (GP8 = TX → RXD do
+# conversor, GP9 = RX ← TXD), 115 200 8N1 (manual da DRS, T216). Pinos ESTIMADOS até a placa.
 
 
 class Avisos:
@@ -34,5 +35,6 @@ class Avisos:
     # T218: bateria (Modbus da DRS). A leitura completa leva ~6 × 7 ms; vai para a tela junto da fila a cada BATERIA_MS.
     BATERIA_MS = 60000
     RS485_UART = 1
-    RS485_TX, RS485_RX, RS485_DIR = 8, 9, 10
+    RS485_TX, RS485_RX = 8, 9
+    RS485_DIR = None               # T219: o conversor escolhe a direção sozinho
     RS485_BAUD = 115200
