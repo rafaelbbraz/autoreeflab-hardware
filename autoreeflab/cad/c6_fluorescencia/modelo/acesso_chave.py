@@ -32,6 +32,7 @@ ETAPAS = [
          grupos=["presilha_coletor-caixa (inox M3)", "presilha_linhas-caixa (inox M3)"]),
     dict(passo="5 cubeta e rubi; tampa da câmara", pecas=["cubeta", "rubi", "tampa_camara"], grupos=["tampa-câmara (inox M3)"]),
     dict(passo="6 frascos; tampa de trás da caixa", pecas=["frasco", "tampa_caixa"], grupos=["tampa-caixa (inox M3)"]),
+    dict(passo="7 (C6c) casco com o acrílico já colado por cima de tudo; 2 M3 atrás", pecas=["casco", "acrilico"], grupos=["casco-tampa_caixa (inox M3)"]),
 ]
 TOL = 0.5
 

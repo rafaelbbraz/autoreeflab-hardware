@@ -294,3 +294,24 @@ O `validar_juntas.py` exige que só estes movimentos fiquem livres:
 | PETG preto + PETG da cor do projeto | — | — | ~270 g + ~210 g | — |
 
 Não comprei nem instalei nada, e não fiz push.
+
+## C6c · casco na linguagem da torre (06/12/2026)
+O pedido do usuário foi "algo mais bonito assim como a torre" e, depois, "o máximo de compacta possível". O miolo
+(câmara, minis, caixa da eletrônica, mangueiras) ficou igual e o casco veio por cima. As regras de forma e as
+referências do Mobbin estão em [`_controle/DESENHO_EQUIPAMENTOS.md`](../../../_controle/DESENHO_EQUIPAMENTOS.md).
+
+| Peça | Medidas (mm) | O que mudou |
+|---|---|---|
+| `casco` (nova, PETG osso + filete verde-água no AMS) | 232 × 200 × 136, de cabeça para baixo | Capa com cantos R14 e chanfro de 4 no topo; frente com o **visor** da câmara (acrílico fumê por dentro) e o **nicho** dos frascos, os dois em U aberto para baixo (sem ponte); lábio de 2,1 que centra na bandeja; 2 M3 de cabeça panela atrás; passagens do descarte e da amostra à esquerda e rasgo do prensa-cabo à direita |
+| `base` (agora grafite) | 232 × 200 × 14 | Cantos R14; anéis dos frascos de 6 (eram 10); borda baixa (6) na boca do nicho, para o frasco sair pela frente |
+| `tampa_caixa` | 220 × 120 × 7 | 2 ressaltos com inserto para o casco; imprime com a face de dentro na mesa |
+| `acrilico` (comprado) | 62 × 130 × 2 | Acrílico fumê, colado com silicone neutro |
+
+- **Frascos:** sobem 6,5 e saem pela frente do nicho, sem tirar o casco (o `validar_juntas` testa esse caminho).
+- **Primeira tentativa (descartada):** com os frascos num berço do lado de fora, a frente ficou vazia e o conjunto tinha
+  292 mm de largura. Com os frascos dentro, ficou em 232 × 200 × 146.
+- **Verificação (06/12):** `validar_juntas` TUDO PRESO (41 parafusos); `folga_cabos` FOLGA OK; `acesso_chave` TODOS
+  ALCANÇÁVEIS; `imprimibilidade` IMPRIME SEM SUPORTE (1 aviso, de 1 mm, num furo de mangueira); `optica.py` ÓPTICA OK;
+  `exportar.sh` 16 peças, ~732 g de PETG, todas na A1.
+- **Pendente:** os `.sc` do SolidCraft da base e da tampa da caixa são da versão anterior, e o casco ainda não tem `.sc`.
+  Também precisam ser refeitos o vídeo de giro, o 3D do site, o desenho técnico e o "Como montar".
