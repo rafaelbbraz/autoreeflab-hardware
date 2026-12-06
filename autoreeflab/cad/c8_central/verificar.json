@@ -1,0 +1,3 @@
+{"scad": "central.scad", "impressas": ["caixa_pi", "tampa_pi", "suporte_hub"],
+ "outras": ["gabinete()", "placa_montagem()", "trilho(Z_T1)", "trilho(Z_T2)", "potencia()", "baterias()", "pi()", "hub_iso()"],
+ "permitidos": [["trilho(Z_T1)", "placa_montagem()"], ["trilho(Z_T2)", "placa_montagem()"], ["caixa_pi()", "trilho(Z_T2)"], ["suporte_hub()", "trilho(Z_T2)"], ["potencia()", "trilho(Z_T1)"]]}

@@ -1,0 +1,7 @@
+# torre_dupla · projeto novo (V3, 05/12/2026)
+
+Pedido do usuário: "um só equipamento com os 2 locais, cada um fazendo a sua medição". É **projeto novo**: não muda a
+r18g (`../torre/`), nem a cópia `../torre_tc/`, nem as torres T e C. Também a pedido do usuário, nada de 3D antes de
+ele escolher o layout.
+
+Estudo de layouts: `layouts.py` → `img/layouts.svg` / `.png`.

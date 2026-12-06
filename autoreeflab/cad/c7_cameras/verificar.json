@@ -1,0 +1,3 @@
+{"scad": "cameras.scad", "impressas": ["capuz", "caixa", "abracadeira", "porta_cartao"],
+ "outras": ["vidro()", "camera()", "zero()", "borracha()", "tubo()", "cartao()"],
+ "permitidos": [["abracadeira()", "tubo()"]]}

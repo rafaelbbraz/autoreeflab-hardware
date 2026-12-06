@@ -1,0 +1,2 @@
+{"scad": "microscopio.scad", "impressas": ["adaptador", "meia_capa(0);"],
+ "outras": ["of_montado()", "base()", "camara_sr()", "meia_capa(1)"], "permitidos": []}
