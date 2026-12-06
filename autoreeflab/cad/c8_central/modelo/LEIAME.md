@@ -93,3 +93,10 @@ A Raspberry Pi 5 com o M.2 HAT+ e o SSD foi para a **tela touch** (`../../c9_tel
   2 exceções de parede fina do clipe mudaram de lugar com a caixa menor.
 - **Falta:** a bateria (o usuário quer manter tudo ligado na falta de luz: dimensionar pelas bombas do aquário) e a régua do
   aquário (2 × Shelly Pro 4PM, caixa de 127/220 V própria).
+
+## Nobreak de lítio (T194)
+`c8.scad`: `DRC` = DRS-480-24 (110 × 125,2 × 150,7; bornes na posição dos da DRC, ESTIMADO), `BAT` = Eco-Worthy 24 V 100 Ah
+(384 × 194 × 254) no piso à frente da placa, sob o trilho de potência; os trilhos subiram 160 mm (Z_T1 = 360, Z_T2 = 630; a
+caixa do Pico vai a 662 de 700). Cabos da bateria de 4 mm² (Ø5, a DRS carrega com até 15,4 A); a faixa de 400 mm do cabo do
+GPIO virou Z_T1 + 200. Verificação: TUDO PRESO (31 peças, 18 parafusos), autoteste ok, TODOS ALCANÇÁVEIS, FOLGA OK (as peças
+impressas não mudaram). Cópia de antes em `../_antes/c8.antes_T194.scad`.
