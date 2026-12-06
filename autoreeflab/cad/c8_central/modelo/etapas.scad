@@ -9,8 +9,8 @@ if (ETAPA == 0) { peca("caixa_pico"); translate([80, 0, 0]) peca("tampa_pico"); 
 else if (ETAPA == 2) pico_montado();
 else {
   placa(); trilho(360); trilho(630);
-  if (ETAPA >= 3) { potencia(); pico_montado(); }
-  if (ETAPA >= 4) for (k = [0, 1]) bateria(k);
+  if (ETAPA >= 3) { potencia(); pico_montado(); rs485(); }   // T221: conversor RS-485 (T219)
+  if (ETAPA >= 4) { gabinete(); bateria(0); }               // T221: a placa entra na Fibox ARCA 806030 (T220); 1 bateria de lítio
   if (ETAPA >= 5) cabos();
   if (ETAPA >= 7) tampa_pi();
 }
