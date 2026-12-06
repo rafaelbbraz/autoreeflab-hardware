@@ -167,3 +167,28 @@ Na porta do móvel, junto do botão de emergência (todos Schneider Harmony XB5,
 - O consumo extra cabe nos contatos (16 A no 72.01; 30 V / 1 A nos relés da DRS) e na fonte isolada do 72.01 não passa
   (a cigarra e a luz ficam no barramento comum, alimentadas pelo +24 V que o contato do 72.01 chaveia; ESTIMADO da corrente
   da cigarra: ~20 mA, a ficha não traz).
+
+## Saber a carga real da bateria (T215 levantamento; T216 mapa lido no manual)
+- **Confirmado na ficha da DRS-480 (`datasheets/DRS-480-SPEC.pdf`):** o modelo padrão tem comunicação **Modbus** ("MODBus
+  Communication (CANBus optional)"), por um conector de 10 pinos HRS DF11-10DS com UART_TX / UART_RX (também PMBus), GND,
+  3,3 V e 5 V; a versão `DRS-480-24CAN` acrescenta CAN (RJ45) e o programador SBP-001 da Mean Well.
+- **Confirmado no manual completo (`datasheets/DRS-240-480-manual.pdf`, 38 p., da Mean Well):** Modbus RTU com função 3
+  (ler registradores), endereço de escravo a partir de 0x83 e um exemplo de leitura do registrador 0x0020; CAN ISO 11898 a
+  250 kbit/s nas versões CAN. **Não confirmado:** a extração do texto sai embaralhada (o PDF é do manual em chinês com
+  fontes que não extraem), então o mapa de registradores (qual é a tensão, a corrente e o estado da bateria) e o nível
+  elétrico da porta (UART de 3,3 V direto ou RS-485 com transceptor) ficam **por ler nas páginas do manual em imagem**.
+- **Lido nas páginas do manual em imagem (T216, `datasheets/DRS-240-480-manual.pdf`, p. 37–44 do manual):**
+  - **Porta:** Modbus RTU em **RS-485** pelo RJ45 da DRS: **DA = pino 7, DB = pino 6, GND_AUX = pino 8**; **115 200 bit/s,
+    8 bits, 1 parada, sem paridade**, sem controle de fluxo; resistor de **120 Ω** nas duas pontas (p. 40). Não é UART
+    de 3,3 V: o Pico precisa de um **transceptor RS-485 de 3,3 V** (half-duplex; ex. TI SN65HVD72) na UART0 (GP0 TX,
+    GP1 RX) com o pino de direção num GPIO livre (GP6).
+  - **Endereço:** 0x80 + A1A0 (A0/A1 abertos = 1, em curto com o GND = 0): sem nada ligado, **0x83** (p. 40).
+  - **Registradores** (o mesmo mapa do CAN, p. 41–43; valor real = lido × fator, `SCALING_FACTOR` 0x00C0):
+    `READ_VOUT` 0x0060 (×0,01 V), `READ_IOUT` 0x0061 (×0,01 A), `READ_TEMPERATURE_1` 0x0062 (×0,1 °C),
+    `CHG_STATUS` 0x00B8, `SYSTEM_STATUS` 0x00C1, **`READ_VBAT` 0x00D3 (×0,01 V), `READ_IBAT` 0x00D4 (×0,01 A, carga e
+    descarga), `READ_BAT_TEMPERATURE` 0x00D5 (×0,1 °C)**, `FAULT_STATUS` 0x0040 (bits: ventoinha, temperatura, sobretensão,
+    sobrecarga, curto, **AC_FAIL**, saída desligada). Leitura por **função 4** (exemplo do manual: 0x83 04 0060 0001 → 0x157C
+    = 5 500 × 0,01 = 55,00 V numa DRS-240-48); `CHARGE CYCLES` e `AH CHARGED` estão marcados "não suportado".
+  - **Plano:** o Pico dos avisos lê VBAT, IBAT, a temperatura e o FAULT_STATUS a cada 10 s e manda para a tela; a tela
+    conta a carga (Ah entrando e saindo) e mostra quanto tempo resta com o consumo do momento. Nada muda no laço de
+    segurança nem nos avisos por relé.
