@@ -1,0 +1,86 @@
+solid OpenSCAD_Model
+  facet normal 0 0 1
+    outer loop
+      vertex -5 36.519999999999996 79.61
+      vertex 17 34.12 79.61
+      vertex 17 36.519999999999996 79.61
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 17 34.12 79.61
+      vertex -5 36.519999999999996 79.61
+      vertex -5 34.12 79.61
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -5 34.12 49.61
+      vertex 17 36.519999999999996 49.61
+      vertex 17 34.12 49.61
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex 17 36.519999999999996 49.61
+      vertex -5 34.12 49.61
+      vertex -5 36.519999999999996 49.61
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex -5 34.12 49.61
+      vertex 17 34.12 79.61
+      vertex -5 34.12 79.61
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 17 34.12 79.61
+      vertex -5 34.12 49.61
+      vertex 17 34.12 49.61
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 17 34.12 79.61
+      vertex 17 36.519999999999996 49.61
+      vertex 17 36.519999999999996 79.61
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 17 36.519999999999996 49.61
+      vertex 17 34.12 79.61
+      vertex 17 34.12 49.61
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 17 36.519999999999996 49.61
+      vertex -5 36.519999999999996 79.61
+      vertex 17 36.519999999999996 79.61
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex -5 36.519999999999996 79.61
+      vertex 17 36.519999999999996 49.61
+      vertex -5 36.519999999999996 49.61
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -5 34.12 49.61
+      vertex -5 36.519999999999996 79.61
+      vertex -5 36.519999999999996 49.61
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -5 36.519999999999996 79.61
+      vertex -5 34.12 49.61
+      vertex -5 34.12 79.61
+    endloop
+  endfacet
+endsolid OpenSCAD_Model

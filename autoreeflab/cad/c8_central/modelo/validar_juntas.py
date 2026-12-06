@@ -8,7 +8,7 @@ inserto/porca com parede); 5. travamento (±0,6 mm e giro em x, y, z); 6. uso: a
 frente sem os parafusos, e a Pi com o HAT+ sai 30 mm para a frente sem os 4 M2,5 e sem a tampa.
 O QUE MUDOU EM RELAÇÃO À C7: o "chão" é a PLACA de montagem (presa no gabinete); os módulos de trilho (fontes, relé,
 bornes) e a caixa da Pi ficam presos ao trilho pelo próprio clipe (unidos ao trilho); as baterias ficam no piso do
-gabinete (unidas à placa: ambiente); Pi 5, espaçadores e HAT+ são aparafusados entre si (unidos).
+gabinete (unidas à placa: ambiente); o Pico W é aparafusado na caixa (T186: sem a Pi 5).
 Uso: <venv>/python validar_juntas.py [--sem-cache] [--tirar=<grupo>] | --autoteste
 """
 import os, sys, json, re, hashlib, subprocess, struct, math, itertools
@@ -26,9 +26,7 @@ PASSO = 0.6; TOL_BATE = 0.3; TOL_INTERF = 1.0
 # peças que viram UMA só para o teste de travamento (rosqueadas, coladas ou presas sem parafuso de junta)
 UNIDAS = ([("bateria#0", "placa#0", "no piso do gabinete"), ("bateria#1", "placa#0", "no piso do gabinete"),
            ("drc#0", "trilho#0", "clipe de trilho TS35"), ("ddr#0", "trilho#0", "clipe de trilho TS35"), ("ddr#1", "trilho#0", "clipe de trilho TS35"),
-           ("rele#0", "trilho#0", "clipe de trilho TS35"), ("caixa_pi#0", "trilho#1", "clipe de trilho impresso"),
-           ("pi5#0", "hat#0", "rosqueados nos espaçadores (kit do HAT+)")]
-          + [(f"espacador#{k}", "hat#0", "rosqueado (kit do HAT+)") for k in range(4)]
+           ("rele#0", "trilho#0", "clipe de trilho TS35"), ("caixa_pico#0", "trilho#1", "clipe de trilho impresso")]
           + [(f"wago#{k}", "trilho#0", "clipe de trilho TS35") for k in range(16)] + [(f"ssr#{k}", "trilho#0", "clipe de trilho TS35") for k in range(3)])
 
 # Movimentos livres por projeto. x, y, z do mundo; r* = giro em volta do eixo pelo centro do conjunto.
@@ -180,7 +178,7 @@ def main():
         if len(comp) < 2: continue
         pos = sorted([c for c in comp if c.volume() > 0], key=lambda c: -c.volume())
         neg = [c for c in comp if c.volume() <= 0]
-        if neg and not nm.startswith(("drc", "ddr", "rele", "ssr", "wago", "bateria", "pi5", "hat", "espacador", "trilho", "placa")): R["vazios"].append(f"{nm}: {len(neg)} furo(s) fechado(s) por dentro em " + str([[round(x) for x in c.bounding_box()[:3]] for c in neg[:4]]))
+        if neg and not nm.startswith(("drc", "ddr", "rele", "ssr", "wago", "bateria", "pico", "trilho", "placa")): R["vazios"].append(f"{nm}: {len(neg)} furo(s) fechado(s) por dentro em " + str([[round(x) for x in c.bounding_box()[:3]] for c in neg[:4]]))
         corpo = pos[0]; soltos = []
         for c in pos[1:]:
             if c.min_gap(corpo, 0.05) > 0.02: soltos.append(c)
@@ -309,13 +307,13 @@ def main():
             if x.volume() > 0.5: R["tubos"].append(f"{nm}: {round(x.volume(), 1)} mm³ de cabo por dentro da peça, em {[round(v) for v in x.bounding_box()]}")
     # 7. uso
     sem_p = [i for i, f in enumerate(F) if f["grupo"].startswith("tampa")]
-    corpo, meus = junta(["tampa_pi#0"])
-    q = bate_em(move(corpo, t=(0, 20, 0)), ["tampa_pi#0"], meus, todos=True, sem_paraf=sem_p)
-    if q: R["uso"].append(f"tampa da caixa da Pi: não sai 20 mm para a frente sem os parafusos (bate em {q})")
-    sem_p = [i for i, f in enumerate(F) if f["grupo"].startswith(("tampa", "pi-"))]
-    corpo, meus = junta(["hat#0"])
-    q = [o for o in bate_em(move(corpo, t=(0, 30, 0)), ["hat#0"], meus, todos=True, sem_paraf=sem_p) if not o.startswith("tampa_pi")]
-    if q: R["uso"].append(f"Pi + HAT+: não saem 30 mm para a frente sem os 4 M2,5 (bate em {q})")
+    corpo, meus = junta(["tampa_pico#0"])
+    q = bate_em(move(corpo, t=(0, 20, 0)), ["tampa_pico#0"], meus, todos=True, sem_paraf=sem_p)
+    if q: R["uso"].append(f"tampa da caixa do Pico: não sai 20 mm para a frente sem os parafusos (bate em {q})")
+    sem_p = [i for i, f in enumerate(F) if f["grupo"].startswith(("tampa", "pico-"))]
+    corpo, meus = junta(["pico#0"])
+    q = [o for o in bate_em(move(corpo, t=(0, 15, 0)), ["pico#0"], meus, todos=True, sem_paraf=sem_p) if not o.startswith("tampa_pico")]
+    if q: R["uso"].append(f"Pico W: não sai 15 mm para a frente sem os 2 M2 (bate em {q})")
     # relatório
     print()
     for t, lst in (("ERROS", erros), ("PEÇA EM PEDAÇOS", R["pedacos"]), ("FURO FECHADO (não abre na face)", R["vazios"]),
@@ -333,7 +331,7 @@ def main():
     print("RESULTADO:", "TUDO PRESO" if total == 0 else f"{total} problemas")
     sys.exit(0 if total == 0 else 1)
 
-AUTOTESTE = [["pi-caixa (inox M2.5)"], ["tampa-caixa (inox M3)"], ["trilho-placa (inox M3)"]]
+AUTOTESTE = [["pico-caixa (inox M2)"], ["tampa-caixa (inox M3)"], ["trilho-placa (inox M3)"]]
 def autoteste():
     """sem cada grupo de parafusos, o validador TEM de acusar peça solta (senão ele não está testando nada)."""
     ok = True

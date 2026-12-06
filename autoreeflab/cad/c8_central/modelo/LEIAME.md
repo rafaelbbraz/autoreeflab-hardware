@@ -75,3 +75,21 @@ Na Pi: GPIO com pull-up de 2,2 kΩ a 3,3 V (1,5 mA ≥ 1 mA mínimo do 38.81; n�
 **Verificação:** folga_cabos OK, validar_juntas TUDO PRESO (sem cabo dentro de peça), autoteste ok, acesso_chave TODOS
 ALCANÇÁVEIS, imprimibilidade sem suporte. Achados no caminho: o cabo subia na mesma faixa da volta do +24 V (y 69,6 → 84) e
 dentro da caixa passava 0,7 mm na tampa.
+
+## Sem a Pi: caixa de energia (T186, central dividida)
+A Raspberry Pi 5 com o M.2 HAT+ e o SSD foi para a **tela touch** (`../../c9_tela/`), e a DDR-30G-5 que a alimentava saiu.
+- **Entra:** **Raspberry Pi Pico W** (51 × 21 × 1, furos Ø 2,1 a 47 × 11,4; datasheet `../datasheets/pico-w-datasheet.pdf`) que lê os
+  3 Finder 38.81 (AC OK, bateria baixa, relé cortado) e manda os avisos pela rede Wi-Fi da tela; alimentado pela **Mean Well
+  DDR-15G-5** (9–36 V → 5 V 3 A, 84 %, **17,5 × 90 × 54,5**; `../datasheets/ddr-15-spec.pdf`) no trilho de potência, no lugar da
+  DDR-30G-5 (35 de largura): o trilho de potência passou a 263,9 de 520 mm.
+- **Caixa do Pico (impressa):** 66,5 × 23,1 × 65 (28 621,8 mm³) com tampa 66,5 × 65 × 3 (12 015,5 mm³); o mesmo clipe de trilho
+  impresso da V8 (por isso 65 de altura); o Pico preso por 2 M2 na ponta fechada (na ponta do micro-USB a cabeça de um M2
+  encostaria no conector, como achado no C4: lá ele só apoia nas colunas); micro-USB e os cabos pela ponta aberta.
+- **Cabos:** o 5 V da DDR-15G-5 vai ao VSYS do Pico (par de 0,5 mm²); o cabo de 4 vias dos 38.81 é soldado nos GP2–GP4
+  (pull-up de 2,2 kΩ a 3,3 V, como era na Pi). Bornes da DDR-15 na posição da família DDR (ESTIMADO).
+- **Verificação:** `validar_juntas.py` TUDO PRESO (32 peças, 18 parafusos; uso: a tampa sai 20 mm e o Pico 15 mm sem os
+  parafusos; autoteste ok), `acesso_chave.py` TODOS ALCANÇÁVEIS, `imprimibilidade.py` IMPRIME SEM SUPORTE, `folga_cabos.py`
+  FOLGA OK. **Achados:** a coluna do Pico a 0,4 mm da ponta fechada ficava como ilha na impressão (agora desce até a ponta); as
+  2 exceções de parede fina do clipe mudaram de lugar com a caixa menor.
+- **Falta:** a bateria (o usuário quer manter tudo ligado na falta de luz: dimensionar pelas bombas do aquário) e a régua do
+  aquário (2 × Shelly Pro 4PM, caixa de 127/220 V própria).

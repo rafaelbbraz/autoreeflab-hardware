@@ -47,8 +47,8 @@ ESBELTEZ_MAX = 7.0   # altura / √(área da primeira camada)
 SUPORTE = []   # C7: nenhuma peça precisa de suporte
 PAREDE_PROJ = 2.0
 # exceções da parede de 2 mm (peça (regex), x, y, raio na mesa, o que é)
-FINA_OK = [(r"caixa_pi", -58, -2, 6, "gancho de cima do clipe de trilho: lábio de 1,4 atrás da aba do TS35 (a aba tem 1 mm)"),
-           (r"caixa_pi", -18, -2, 8, "trava de baixo do clipe de trilho: braço de 1,4 que flexiona para entrar no trilho (de propósito)")]
+FINA_OK = [(r"caixa_pico", -50, -2, 6, "gancho de cima do clipe de trilho: lábio de 1,4 atrás da aba do TS35 (a aba tem 1 mm)"),
+           (r"caixa_pico", -10, -2, 9, "trava de baixo do clipe de trilho: braço de 1,4 que flexiona para entrar no trilho (de propósito)")]
 def previsto(nome, g):
     for rx, z0, z1, c, raio, txt in SUPORTE:
         if re.fullmatch(rx, nome) and z0 <= g["z0"] and g["z1"] <= z1 and (c is None or math.hypot(g["cx"] - c[0], g["cy"] - c[1]) <= raio):

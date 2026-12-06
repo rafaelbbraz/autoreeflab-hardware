@@ -22,10 +22,10 @@ import validar_juntas as vj
 ETAPAS = [
     dict(passo="1 trilhos na placa de montagem (bancada, placa deitada): 12 M3 nas porcas rebite",
          bancada=["placa", "trilho"], grupos=["trilho-placa (inox M3)"]),
-    dict(passo="2 Pi 5 + espaçadores + M.2 HAT+ na caixa (bancada, caixa de costas na mesa)",
-         bancada=["caixa_pi", "pi5", "espacador", "hat"], grupos=["pi-caixa (inox M2.5)"]),
-    dict(passo="3 tampa da caixa da Pi (a caixa já no trilho, com as fontes, o relé e os bornes clipados ao lado)",
-         pecas=["placa", "trilho", "caixa_pi", "pi5", "espacador", "hat", "drc", "ddr", "rele", "ssr", "wago", "bateria", "tampa_pi"], grupos=["tampa-caixa (inox M3)"]),
+    dict(passo="2 Pico W na caixa (bancada, caixa de costas na mesa): 2 M2 na ponta fechada",
+         bancada=["caixa_pico", "pico"], grupos=["pico-caixa (inox M2)"]),
+    dict(passo="3 tampa da caixa do Pico (a caixa já no trilho, com as fontes, o relé e os bornes clipados ao lado)",
+         pecas=["placa", "trilho", "caixa_pico", "pico", "drc", "ddr", "rele", "ssr", "wago", "bateria", "tampa_pico"], grupos=["tampa-caixa (inox M3)"]),
 ]
 TOL = 0.5
 

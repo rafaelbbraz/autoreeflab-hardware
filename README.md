@@ -15,7 +15,8 @@ https://ddpp5w7a9pa7e.cloudfront.net
 | `autoreeflab/cad/c6_fluorescencia/` | Fluorímetro | amônia (OPA) e clorofila |
 | `autoreeflab/cad/c5_microscopio/` | Microscopia de fluxo | plâncton e microalgas (OpenFlexure + lâmina de fluxo) |
 | `autoreeflab/cad/c7_cameras/` | Câmeras | fotos dos corais sempre com a mesma luz e o mesmo cartão de cor |
-| `autoreeflab/cad/c8_central/` | Central local | Raspberry Pi 5 (também ponto de acesso Wi-Fi), fonte com UPS e baterias, relé de segurança; modelo em `modelo/c8.scad` |
+| `autoreeflab/cad/c8_central/` | Central de energia | fonte com nobreak de 24 V e baterias, relé de segurança por fio, Pico W dos avisos; modelo em `modelo/c8.scad` |
+| `autoreeflab/cad/c9_tela/` | Tela touch | Raspberry Pi 5 com SSD atrás de uma tela de 7" (o app, funciona sem internet); modelo em `modelo/c9.scad` |
 | `autoreeflab/software/firmware/` | Firmware | MicroPython dos instrumentos (Raspberry Pi Pico W) |
 
 Cada pasta de instrumento tem um `LEIAME.md` com as peças, os parafusos, a ordem de montagem, a lista de compras e o que foi
