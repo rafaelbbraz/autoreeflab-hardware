@@ -26,7 +26,7 @@ PASSO = 0.6; TOL_BATE = 0.3; TOL_INTERF = 1.0
 # peças que viram UMA só para o teste de travamento (rosqueadas, coladas ou presas sem parafuso de junta)
 UNIDAS = ([("bateria#0", "gabinete#0", "no piso do gabinete (T220)"), ("gabinete#0", "placa#0", "parafusos da placa, que vêm com a Fibox ARCA (T220)"),
            ("drc#0", "trilho#0", "clipe de trilho TS35"), ("ddr#0", "trilho#0", "clipe de trilho TS35"), ("ddr#1", "trilho#0", "clipe de trilho TS35"), ("ddr#2", "trilho#0", "clipe de trilho TS35"), ("nivel#0", "trilho#0", "clipe de trilho TS35"),
-           ("rele#0", "trilho#0", "clipe de trilho TS35"), ("caixa_pico#0", "trilho#1", "clipe de trilho impresso"), ("rs485#0", "trilho#1", "clipe de trilho TS35 (T219)")]
+           ("rele#0", "trilho#0", "clipe de trilho TS35"), ("rele#1", "trilho#0", "clipe de trilho TS35 (T224)"), ("drdn#0", "trilho#0", "clipe de trilho TS35 (T224)"), ("fusivel#0", "trilho#0", "clipe de trilho TS35 (T224)"), ("caixa_pico#0", "trilho#1", "clipe de trilho impresso"), ("rs485#0", "trilho#1", "clipe de trilho TS35 (T219)")]
           + [(f"wago#{k}", "trilho#0", "clipe de trilho TS35") for k in range(16)] + [(f"ssr#{k}", "trilho#0", "clipe de trilho TS35") for k in range(4)])
 
 # Movimentos livres por projeto. x, y, z do mundo; r* = giro em volta do eixo pelo centro do conjunto.
@@ -180,7 +180,7 @@ def main():
         if len(comp) < 2: continue
         pos = sorted([c for c in comp if c.volume() > 0], key=lambda c: -c.volume())
         neg = [c for c in comp if c.volume() <= 0]
-        if neg and not nm.startswith(("drc", "ddr", "rele", "ssr", "wago", "bateria", "pico", "trilho", "placa", "nivel", "gabinete")): R["vazios"].append(f"{nm}: {len(neg)} furo(s) fechado(s) por dentro em " + str([[round(x) for x in c.bounding_box()[:3]] for c in neg[:4]]))
+        if neg and not nm.startswith(("drc", "ddr", "rele", "ssr", "wago", "bateria", "pico", "trilho", "placa", "nivel", "gabinete", "drdn", "fusivel")): R["vazios"].append(f"{nm}: {len(neg)} furo(s) fechado(s) por dentro em " + str([[round(x) for x in c.bounding_box()[:3]] for c in neg[:4]]))
         corpo = pos[0]; soltos = []
         for c in pos[1:]:
             if c.min_gap(corpo, 0.05) > 0.02: soltos.append(c)

@@ -253,3 +253,10 @@ laboratório apaga, com bateria cheia ao lado. **Regra do projeto:** nada manual
   outros): aberto = sinal **`fonte_parada`**, que chega à tela como os outros avisos (firmware e Edge já conhecem o sinal).
 - **Cabe:** o trilho de potência usa 379,8 de 520 mm; o DRDN40 (55) e o 2º 38.51 (15,8) cabem nos ~140 que sobram.
 - **Limite:** com a DRS parada, a bateria não recarrega; a tela avisa e o tempo restante segue a conta da bateria (T218).
+- **No modelo (T224):** no trilho de potência, depois dos bornes: 2º 38.51 (`rele#1`), porta-fusível **WAGO 2006-1681**
+  (ficha `datasheets/wago-2006-1681.pdf`: 7,5 × 96,3 mm, 32,9 acima do trilho, 6 mm², fusível de lâmina 19,1 × 5,1 × 18,5;
+  aqui de 7,5 A) e o DRDN40-24; o trilho passa a ocupar **463,5 de 520 mm**. 9 cabos novos ou refeitos: +V da DRS → Vin1
+  (não vai mais direto aos bornes), 0 V da DRS → −Vin, Vout → bornes +24 V, Bat+ → fusível → 11 do 38.51, NF 12 → Vin2,
+  bobina A1 no +V da DRS e A2 no 0 V, e o DC OK 1 até o GP6 do Pico (pela pista de dentro da caixa, entre o cabo TTL e o de
+  5 V). **Bornes do DRDN40 em cima, ESTIMADO** (a ficha não traz o desenho dos bornes). Verificadores: TUDO PRESO,
+  FOLGA OK, TODOS ALCANÇÁVEIS, IMPRIME SEM SUPORTE.

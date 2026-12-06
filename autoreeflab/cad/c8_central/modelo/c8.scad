@@ -67,6 +67,11 @@ PICO = [51, 21, 1];                           // Pico W: 51 × 21 × 1, furos Ø
 REL = [6.2, 87.8, 72.1];                      // Finder 38.51 borne de parafuso (série 38 p. 13)
 WAGO = [5.2, 48.5, 32.9];                     // WAGO 2002-1201: largura, profundidade no trilho, altura acima do trilho
 N_WAGO = 16;
+// T224: fonte reserva automática (projeto T223, ../LEIAME.md): Mean Well DRDN40-24 (DRDN40-SPEC: "55*125.2*100mm (W*H*D)"),
+// 2º Finder 38.51 (bobina na saída da DRS; NF fecha a bateria no DRDN40 se a DRS parar) e porta-fusível WAGO 2006-1681
+// (ficha: 7,5 de largura, 96,3 de altura, 32,9 acima do trilho; fusível de lâmina 19,1 × 5,1 × 18,5, aqui de 7,5 A)
+DRDN = [55, 125.2, 100];
+FUS = [7.5, 96.3, 32.9];
 RS = [23.3, 91.6, 58.7];                       // T219: Waveshare TTL TO RS485 (B), L × A × P com o clipe (ficha: "91.6 × 58.7 × 23.3mm", trilho 35 mm)
 SSR = [6.2, 87.8, 72.1];                       // Finder 38.81 (relé de estado sólido 24 V DC → saída 6 A / 24 V DC; série 38 p. 2, 10, 13)
 N_SSR = 4;                                    // AC OK, Bat. Low, estado do relé de segurança e (T207) vazamento (NF do 72.01)
@@ -88,6 +93,8 @@ X_SSR = X_REL + REL[0] + GAP;
 function xssr(k) = X_SSR + k * (SSR[0] + 0.2);
 X_WAGO = xssr(N_SSR - 1) + SSR[0] + GAP;
 X_FIM1 = X_WAGO + N_WAGO * WAGO[0];
+X_REL2 = X_FIM1 + GAP; X_FUS = X_REL2 + REL[0] + GAP; X_DN = X_FUS + FUS[0] + GAP;   // T224
+X_FIM_RES = X_DN + DRDN[0];
 assert(X_FIM1 < TR_X0 + TR_L, "o trilho de potência não comporta os módulos");
 
 // ======================= CAIXA DO PICO W (impressa) =======================
@@ -133,7 +140,7 @@ module drc() modulo(X_DRC, DRC, C_MW);
 module ddr(k) modulo(k == 0 ? X_DDR5 : k == 1 ? X_DDR12 : X_DDR24, k == 1 ? DDR : DDR15, C_PRETO);
 module nivel() { color("#2f6fae") translate([X_NIV, TR_P, Z_T1 - NIV[1] / 2]) cube([NIV[0], NIV[2], NIV[1]]);   // T207: relé de nível 72.01
   color("#e8e2c8") translate([X_NIV + 6, TR_P + NIV[2] - 0.5, Z_T1 + 8]) cube([10, 1, 6]); }                   // seletor de função (FS) e sensibilidade
-module rele() color(C_FINDER) translate([X_REL, TR_P, Z_T1 - REL[1] / 2]) cube([REL[0], REL[2] - 3.5, REL[1]]);   // 72,1 contam os 3,5 que entram no perfil do trilho
+module rele(k = 0) color(C_FINDER) translate([k == 0 ? X_REL : X_REL2, TR_P, Z_T1 - REL[1] / 2]) cube([REL[0], REL[2] - 3.5, REL[1]]);   // 72,1 contam os 3,5 que entram no perfil do trilho
 module ssr(k) color("#3b6fb6") translate([xssr(k), TR_P, Z_T1 - SSR[1] / 2]) cube([SSR[0], SSR[2] - 3.5, SSR[1]]);
 module wago(k) color(k % 3 == 2 ? "#3b6fb6" : C_WAGO) translate([X_WAGO + k * WAGO[0], TR_P, Z_T1 - WAGO[1] / 2]) cube([WAGO[0] - 0.05, WAGO[2], WAGO[1]]);
 module rs485() { color("#f2f2ee") translate([X_RS, TR_P, ZB_RS]) cube([RS[0], RS[2], RS[1]]);              // caixa ABS branca
@@ -151,6 +158,10 @@ module porta() color("#d4d5d0") difference() {
   translate([GX0, GY0 + ARCA[1] - ARCA_PORTA, GZ0]) cube([ARCA[0], ARCA_PORTA, ARCA[2]]);
   translate([GX0 + ARCA_PAREDE, GY0 + ARCA[1] - ARCA_PORTA - 1, GZ0 + ARCA_PAREDE]) cube([ARCA[0] - 2 * ARCA_PAREDE, ARCA_PORTA - ARCA_PAREDE + 1, ARCA[2] - 2 * ARCA_PAREDE]);
 }
+module drdn() { color(C_MW) translate([X_DN, TR_P, Z_T1 - DRDN[1] / 2]) cube([DRDN[0], DRDN[2], DRDN[1]]);   // T224
+  color("#2f9e44") translate([X_DN + 6, TR_P + DRDN[2] - 0.5, Z_T1 + 20]) cube([4, 1, 4]); }               // LED verde "OK"
+module fusivel() { color("#8a8f94") translate([X_FUS, TR_P, Z_T1 - FUS[1] / 2]) cube([FUS[0], FUS[2], FUS[1]]);
+  color("#d64545") translate([X_FUS + 1.2, TR_P + FUS[2] - 0.5, Z_T1 - 9]) cube([5.1, 4, 18.5]); }        // fusível de lâmina de 7,5 A (vermelho)
 module bateria(k) color(C_BAT) translate([BX, 12, 0]) cube(BAT);   // no piso do gabinete, à frente da placa, sob o trilho de potência
 module pico() translate([X_PI, Y_CAIXA, Z_CAIXA]) {
   color(C_PCB) translate([PI_X0, Y_PI, PI_Z0]) difference() { cube([PICO[0], PICO[2], PICO[1]]); for (f = PI_FUROS) translate([f[0] - PI_X0, -1, f[1] - PI_Z0]) rotate([-90, 0, 0]) cylinder(d = 2.1, h = 4, $fn = 16); }
@@ -221,7 +232,20 @@ CAB_REDE = [[X_DRC + 31, Y_DRC_B, ZB_DRC - 3.8], [X_DRC + 31, Y_DRC_B, 40], [X_G
 // nenhuma horizontal cruzar a descida de outro fio); embaixo: cada fio desce a um nível só dele, passa para uma pista y
 // só dele (à frente de tudo) e corre em x até o destino
 function cima(x0, y0, z0, xd, zn) = [[x0, y0, z0 + 1.8], [x0, y0, zn], [xd, y0, zn], [xd, Y_W, zn], [xd, Y_W, ZT_W + 1.8]];
-CAB_24P = cima(X_DRC + 40, Y_DRC_B, ZT_DRC, xw(1), ZT_DRC + 37);
+// T224: o +V da DRS vai à entrada 1 do DRDN40 (não mais direto aos bornes); bornes do DRDN40 em cima, ESTIMADO na casa do mm
+ZT_DN = Z_T1 + DRDN[1] / 2; ZB_REL2 = Z_T1 - REL[1] / 2; ZT_REL2 = Z_T1 + REL[1] / 2; ZT_FUS = Z_T1 + FUS[1] / 2; ZB_FUS = Z_T1 - FUS[1] / 2;
+XV1 = X_DN + 10; XV2 = X_DN + 25; XVN = X_DN + 35; XVO = X_DN + 45; XOK = X_DN + 50;
+XF = X_FUS + FUS[0] / 2; X11 = X_REL2 + 1.6; X12 = X_REL2 + 4.6;
+CAB_24P = [[X_DRC + 40, Y_DRC_B, ZT_DRC + 1.8], [X_DRC + 40, Y_DRC_B, ZT_DRC + 37], [XV1, Y_DRC_B, ZT_DRC + 37], [XV1, 30, ZT_DRC + 37], [XV1, 30, ZT_DN + 1.8]];
+CAB_RES = [
+  ["0 V DRS → −Vin do DRDN40 (1,5 mm², Ø3)", 3, [[X_DRC + 34, Y_DRC_B - 16, ZT_DRC + 1.8], [X_DRC + 34, Y_DRC_B - 16, 466], [XVN, Y_DRC_B - 16, 466], [XVN, 40, 466], [XVN, 40, ZT_DN + 1.8]]],
+  ["Vout do DRDN40 → bornes +24 V (1,5 mm², Ø3)", 3, [[XVO, 20, ZT_DN + 1.8], [XVO, 20, 448], [xw(1), 20, 448], [xw(1), 20, ZT_W + 1.8]]],
+  ["Bat+ → fusível 7,5 A (1,5 mm², Ø3)", 3, [[BAT_T[1][0] - 7, BAT_T[1][1], BAT[2] + 2.5], [BAT_T[1][0] - 7, BAT_T[1][1], 266], [XF, BAT_T[1][1], 266], [XF, 25, 266], [XF, 25, ZB_FUS - 1.8]]],
+  ["fusível → 11 do 2º 38.51 (Ø3)", 3, [[XF, 30, ZT_FUS + 1.8], [XF, 30, 418], [X11, 30, 418], [X11, 30, ZT_REL2 + 1.8]]],
+  ["NF 12 do 2º 38.51 → Vin2 do DRDN40 (Ø3)", 3, [[X12, 50, ZT_REL2 + 1.8], [X12, 50, 436], [XV2, 50, 436], [XV2, 50, ZT_DN + 1.8]]],
+  ["+V da DRS → A1 do 2º 38.51 (bobina, 0,75 mm², Ø2,4)", 2.4, [[XV1 - 5, 22, ZT_DN + 1.5], [XV1 - 5, 22, 429], [XV1 - 5, 115, 429], [XV1 - 5, 115, 305], [X11, 115, 305], [X11, 60, 305], [X11, 60, ZB_REL2 - 1.5]]],
+  ["A2 do 2º 38.51 → 0 V (Ø2,4)", 2.4, [[X12, 20, ZB_REL2 - 1.5], [X12, 20, 300], [xw(0), 20, 300], [xw(0), 20, ZB_W - 1.5]]],
+  ["DC OK 1 do DRDN40 → GP6 do Pico (2 × 0,25 mm², Ø2,4)", 2.4, [[XOK, 60, ZT_DN + 1.5], [XOK, 60, 634], [X_PI + CX[0] + 38, 60, 634], [X_PI + CX[0] + 38, Y_CAIXA + Y_PI + PICO[2] + 7, 634], [X_PI + PI_X0 + PICO[0] - 1.6 - 8 * 2.54, Y_CAIXA + Y_PI + PICO[2] + 7, 634]]]];   // na pista de dentro (Y_DENTRO), entre o TTL e o 5 V
 CAB_24N = cima(X_DRC + 46, Y_DRC_B - 8, ZT_DRC, xw(0), ZT_DRC + 29);
 // T194: cabo da bateria de 4 mm² (a DRS carrega com até 15,4 A; Ø5 por fora, ESTIMADO); desce à frente da DRS até acima da
 // bateria e corre em x até o borne
@@ -280,6 +304,7 @@ function CABOS() = concat(
   [for (k = [0, 1]) [str("+24 V → alarme da DRC ", k), 2.4, CAB_ALM_IN[k], 0]], [for (k = [0, 1]) [str("alarme da DRC → 38.81 ", k), 2.4, CAB_ALM_OUT[k], 0]],
   [for (k = [0 : 2]) [str("A2 do 38.81 → 0 V ", k), 2.4, CAB_SSR_N[k], 0]], [["38.81 do estado do relé (paralelo à bobina)", 2.4, CAB_SSR_REL, 0]],
   [["saídas dos 38.81 → GPIO do Pico (4 × 0,25 mm², Ø5)", 5, CAB_GPIO, 0]],
+  [for (c = CAB_RES) [c[0], c[1], c[2], 0]],
   [["TTL do conversor RS-485 → Pico (4 × 0,25 mm², Ø5)", 5, CAB_TTL, 0], ["RS-485 → RJ45 da DRS (par trançado, Ø5)", 5, CAB_485, 0]]);
 module cabo(pts, d, cor) color(cor) for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) sphere(d = d, $fn = 12); translate(pts[i + 1]) sphere(d = d, $fn = 12); }
 module cabos() for (c = CABOS()) cabo(c[2], c[1], search("−", c[0]) != [] || search("0 V", c[0]) != [] ? "#222" : c[1] >= 7 ? "#555" : "#c0392b");
@@ -288,7 +313,7 @@ module cabos() for (c = CABOS()) cabo(c[2], c[1], search("−", c[0]) != [] || s
 LISTA_PECAS = [
   ["gabinete", 1, "comprada"], ["placa", 1, "comprada"],
   ["caixa_pico", 1, "impressa"], ["tampa_pico", 1, "impressa"],
-  ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 3, "comprada"], ["nivel", 1, "comprada"], ["rele", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
+  ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 3, "comprada"], ["nivel", 1, "comprada"], ["rele", 2, "comprada"], ["drdn", 1, "comprada"], ["fusivel", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
   ["bateria", 1, "comprada"], ["pico", 1, "comprada"], ["rs485", 1, "comprada"], ["cabos", 1, "cabo"]];
 module montada(n, k = 0) {
   if (MARCO) translate([X_PI, Y_CAIXA, Z_CAIXA]) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
@@ -301,7 +326,9 @@ module montada(n, k = 0) {
   else if (n == "drc") drc();
   else if (n == "ddr") ddr(k);
   else if (n == "nivel") nivel();
-  else if (n == "rele") rele();
+  else if (n == "rele") rele(k);
+  else if (n == "drdn") drdn();
+  else if (n == "fusivel") fusivel();
   else if (n == "ssr") ssr(k);
   else if (n == "wago") wago(k);
   else if (n == "bateria") bateria(k);
@@ -323,7 +350,7 @@ module c8_conjunto() {
   if (mostrar_porta) porta();
   placa();
   translate([0, 0, 0]) { trilho(Z_T1); trilho(Z_T2); }
-  translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); ddr(2); nivel(); rele(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }
+  translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); ddr(2); nivel(); rele(0); rele(1); drdn(); fusivel(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }
   translate([0, 0, -40 * EXP]) bateria(0);
   translate([0, 40 * EXP, 0]) caixa_pi();
   translate([0, 60 * EXP, 0]) rs485();
@@ -347,4 +374,5 @@ if (vista == "corte") c8_corte(); else
 if (PECA == "LISTA") { echo(LISTA = LISTA_PECAS); echo(FIX = FIXADORES()); echo(TRAVAS = []); echo(CABOS = [for (c = CABOS()) [c[0], c[1], c[2], c[3]]]); }
 else if (PECA != "") { if (MONTADA) montada(PECA, INST); else peca(PECA); }
 else c8_conjunto();
-echo(str("C8: trilho de potência ocupa ", X_FIM1 - TR_X0, " de ", TR_L, " mm · caixa do Pico ", CX[0], " × ", CX[1] + T_TAMPA, " × ", CX[2], " mm"));
+assert(X_FIM_RES < TR_X0 + TR_L, "a fonte reserva não cabe no trilho");
+echo(str("C8: trilho de potência ocupa ", X_FIM_RES - TR_X0, " de ", TR_L, " mm · caixa do Pico ", CX[0], " × ", CX[1] + T_TAMPA, " × ", CX[2], " mm"));
