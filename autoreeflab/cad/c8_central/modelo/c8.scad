@@ -154,9 +154,21 @@ module gabinete() color("#c8c9c4") difference() {
   translate([X_GL, Y_GL, GZ0 - 1]) cylinder(d = 20.5, h = -GZ0 + 2);
   for (i = [-1, 1], j = [-1, 1]) translate([GX0 + ARCA[0] / 2 + i * 245, GY0 - 1, GZ0 + ARCA[2] / 2 + j * 345]) rotate([-90, 0, 0]) cylinder(d = 8, h = 10);   // furos de parede 490 × 690
 }
+// T231: avisos na porta da Fibox (T208): luz vermelha XB5AVB4 (vazamento), luz âmbar XB5AVB5 (falta de luz) e cigarra XB5KSB.
+// Ficha XB5AVB4 (Schneider, 25/09/2024, p. 5): furo Ø22,5; 11 para fora da porta; 43 para dentro; corpo 30 × 41,5; aperto 1–6 mm.
+// XB5KSB: 29 × 29 × 55 (RS Components; o desenho da Schneider não foi lido: divisão 12 fora + 43 dentro ESTIMADA).
+Y_PORTA_EXT = GY0 + ARCA[1];                  // face de fora da porta
+Z_AV = 690; X_AV = [GX0 + ARCA[0] / 2 + 60, GX0 + ARCA[0] / 2, GX0 + ARCA[0] / 2 - 60];   // vermelha, âmbar, cigarra (vistas de fora: da direita para a esquerda)
 module porta() color("#d4d5d0") difference() {
   translate([GX0, GY0 + ARCA[1] - ARCA_PORTA, GZ0]) cube([ARCA[0], ARCA_PORTA, ARCA[2]]);
   translate([GX0 + ARCA_PAREDE, GY0 + ARCA[1] - ARCA_PORTA - 1, GZ0 + ARCA_PAREDE]) cube([ARCA[0] - 2 * ARCA_PAREDE, ARCA_PORTA - ARCA_PAREDE + 1, ARCA[2] - 2 * ARCA_PAREDE]);
+  for (x = X_AV) translate([x, Y_PORTA_EXT - ARCA_PAREDE - 1, Z_AV]) rotate([-90, 0, 0]) cylinder(d = 22.5, h = ARCA_PAREDE + 2);
+}
+module aviso_porta(k) {
+  x = X_AV[k]; fora = k == 2 ? 12 : 11; dentro = 43; corpo = k == 2 ? [29, 29] : [30, 41.5];
+  color(k == 0 ? "#c0392b" : k == 1 ? "#e0a030" : "#2b2f2e") translate([x, Y_PORTA_EXT, Z_AV]) rotate([-90, 0, 0]) cylinder(d = 29, h = fora);   // cabeça
+  color("#3a3f3c") translate([x - corpo[0] / 2, Y_PORTA_EXT - dentro, Z_AV - corpo[1] / 2]) cube([corpo[0], dentro - ARCA_PAREDE, corpo[1]]);    // corpo atrás da porta
+  color("#2b2f2e") translate([x, Y_PORTA_EXT - ARCA_PAREDE - 0.01, Z_AV]) rotate([-90, 0, 0]) cylinder(d = 22, h = ARCA_PAREDE + 0.02);           // pescoço no furo
 }
 module drdn() { color(C_MW) translate([X_DN, TR_P, Z_T1 - DRDN[1] / 2]) cube([DRDN[0], DRDN[2], DRDN[1]]);   // T224
   color("#2f9e44") translate([X_DN + 6, TR_P + DRDN[2] - 0.5, Z_T1 + 20]) cube([4, 1, 4]); }               // LED verde "OK"
@@ -311,7 +323,7 @@ module cabos() for (c = CABOS()) cabo(c[2], c[1], search("−", c[0]) != [] || s
 
 // ======================= LISTA DE PEÇAS, MONTADA, PEÇA =======================
 LISTA_PECAS = [
-  ["gabinete", 1, "comprada"], ["placa", 1, "comprada"],
+  ["gabinete", 1, "comprada"], ["porta", 1, "comprada"], ["aviso_porta", 3, "comprada"], ["placa", 1, "comprada"],
   ["caixa_pico", 1, "impressa"], ["tampa_pico", 1, "impressa"],
   ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 3, "comprada"], ["nivel", 1, "comprada"], ["rele", 2, "comprada"], ["drdn", 1, "comprada"], ["fusivel", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
   ["bateria", 1, "comprada"], ["pico", 1, "comprada"], ["rs485", 1, "comprada"], ["cabos", 1, "cabo"]];
@@ -320,6 +332,7 @@ module montada(n, k = 0) {
   if (n == "placa") placa();
   else if (n == "gabinete") gabinete();
   else if (n == "porta") porta();
+  else if (n == "aviso_porta") aviso_porta(k);
   else if (n == "caixa_pico") caixa_pi();
   else if (n == "tampa_pico") tampa_pi();
   else if (n == "trilho") trilho(k == 0 ? Z_T1 : Z_T2);
@@ -347,7 +360,7 @@ module peca(n) {
 EXP = vista == "explodida" ? 1 : 0;
 module c8_conjunto() {
   if (mostrar_gabinete) gabinete();
-  if (mostrar_porta) porta();
+  if (mostrar_porta) { porta(); for (k = [0 : 2]) aviso_porta(k); }
   placa();
   translate([0, 0, 0]) { trilho(Z_T1); trilho(Z_T2); }
   translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); ddr(2); nivel(); rele(0); rele(1); drdn(); fusivel(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }

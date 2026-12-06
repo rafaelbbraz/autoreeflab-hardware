@@ -260,3 +260,17 @@ laboratório apaga, com bateria cheia ao lado. **Regra do projeto:** nada manual
   bobina A1 no +V da DRS e A2 no 0 V, e o DC OK 1 até o GP6 do Pico (pela pista de dentro da caixa, entre o cabo TTL e o de
   5 V). **Bornes do DRDN40 em cima, ESTIMADO** (a ficha não traz o desenho dos bornes). Verificadores: TUDO PRESO,
   FOLGA OK, TODOS ALCANÇÁVEIS, IMPRIME SEM SUPORTE.
+
+## Avisos na porta da Fibox (T231)
+- Com o gabinete novo, a luz vermelha **XB5AVB4** (vazamento), a âmbar **XB5AVB5** (falta de luz) e a cigarra **XB5KSB**
+  (T208) vão na **porta da Fibox**, no alto (z 690), a 60 mm uma da outra. O botão de emergência continua na frente da
+  bancada, à mão.
+- **Dados:** ficha da XB5AVB4 (Schneider, 25/09/2024, p. 5; `datasheets/xb5avb4.pdf`): furo **Ø22,5** (22,3 a 22,7),
+  **11 mm para fora** da porta, **43 mm para dentro**, corpo de **30 × 41,5**, aperto de 1 a 6 mm (a porta tem 4,5 ESTIMADO).
+  XB5KSB: **29 × 29 × 55** (RS Components; o desenho da Schneider não foi lido, a divisão 12 fora + 43 dentro é ESTIMADA).
+  **Atenção:** um distribuidor (Octopart) marca a XB5KSB como fora de linha; a Schneider ainda a mostra em estoque. Conferir
+  na compra.
+- **Cabe:** com a porta fechada, os corpos chegam a y 245; o ponto mais à frente de dentro (cabos) fica em y 232: 13 mm.
+  Os fios da porta precisam de um laço de flexão na dobradiça (a porta abre).
+- Verificadores com a porta e os 3 avisos na lista: TUDO PRESO (sem interferência com a porta fechada), FOLGA OK, TODOS
+  ALCANÇÁVEIS, IMPRIME SEM SUPORTE.
