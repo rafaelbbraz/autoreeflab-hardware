@@ -54,7 +54,8 @@ REL = [6.2, 87.8, 72.1];                      // Finder 38.51 borne de parafuso 
 WAGO = [5.2, 48.5, 32.9];                     // WAGO 2002-1201: largura, profundidade no trilho, altura acima do trilho
 N_WAGO = 16;
 SSR = [6.2, 87.8, 72.1];                       // Finder 38.81 (relé de estado sólido 24 V DC → saída 6 A / 24 V DC; série 38 p. 2, 10, 13)
-N_SSR = 3;                                    // AC OK, Bat. Low (contatos TB3 da DRC) e estado do relé de segurança
+N_SSR = 4;                                    // AC OK, Bat. Low, estado do relé de segurança e (T207) vazamento (NF do 72.01)
+NIV = [35, 90, 65];                           // T207: relé de nível Finder 72.01 (35 mm de trilho pelo resumo da série 72; altura e fundo ESTIMADO)
 BAT = [384, 194, 254];                        // T194: Eco-Worthy 24 V 100 Ah LiFePO4 (ficha: 384 × 194 × 254 mm, 20,3 kg)
 BX = TR_X0 + 120;                             // ponta esquerda da bateria (à direita da descida do cabo de rede)
 PI = [85, 56, 1.6]; PI_FURO = [3.5, 3.5, 58, 49];   // Raspberry Pi 5: placa e furos (product brief p. 3)
@@ -65,7 +66,9 @@ GAP = 5;
 X_DRC = TR_X0 + 15;
 X_DDR5 = X_DRC + DRC[0] + GAP;
 X_DDR12 = X_DDR5 + DDR15[0] + GAP;
-X_REL = X_DDR12 + DDR[0] + GAP;
+X_DDR24 = X_DDR12 + DDR[0] + GAP;             // T207: DDR-15G-24 isolada, só para o 72.01 (o tipo de 24 V DC não isola os eletrodos)
+X_NIV = X_DDR24 + DDR15[0] + GAP;
+X_REL = X_NIV + NIV[0] + GAP;
 X_SSR = X_REL + REL[0] + GAP;
 function xssr(k) = X_SSR + k * (SSR[0] + 0.2);
 X_WAGO = xssr(N_SSR - 1) + SSR[0] + GAP;
@@ -110,7 +113,9 @@ module trilho(zc) color(C_ALU) translate([TR_X0, 0, zc - TR_H / 2]) difference()
 }
 module modulo(x, d, c, rotulo = "") color(c) translate([x, TR_P, Z_T1 - d[1] / 2]) cube([d[0], d[2], d[1]]);
 module drc() modulo(X_DRC, DRC, C_MW);
-module ddr(k) modulo(k == 0 ? X_DDR5 : X_DDR12, k == 0 ? DDR15 : DDR, C_PRETO);
+module ddr(k) modulo(k == 0 ? X_DDR5 : k == 1 ? X_DDR12 : X_DDR24, k == 1 ? DDR : DDR15, C_PRETO);
+module nivel() { color("#2f6fae") translate([X_NIV, TR_P, Z_T1 - NIV[1] / 2]) cube([NIV[0], NIV[2], NIV[1]]);   // T207: relé de nível 72.01
+  color("#e8e2c8") translate([X_NIV + 6, TR_P + NIV[2] - 0.5, Z_T1 + 8]) cube([10, 1, 6]); }                   // seletor de função (FS) e sensibilidade
 module rele() color(C_FINDER) translate([X_REL, TR_P, Z_T1 - REL[1] / 2]) cube([REL[0], REL[2] - 3.5, REL[1]]);   // 72,1 contam os 3,5 que entram no perfil do trilho
 module ssr(k) color("#3b6fb6") translate([xssr(k), TR_P, Z_T1 - SSR[1] / 2]) cube([SSR[0], SSR[2] - 3.5, SSR[1]]);
 module wago(k) color(k % 3 == 2 ? "#3b6fb6" : C_WAGO) translate([X_WAGO + k * WAGO[0], TR_P, Z_T1 - WAGO[1] / 2]) cube([WAGO[0] - 0.05, WAGO[2], WAGO[1]]);
@@ -239,7 +244,7 @@ module cabos() for (c = CABOS()) cabo(c[2], c[1], search("−", c[0]) != [] || s
 LISTA_PECAS = [
   ["placa", 1, "ambiente"],
   ["caixa_pico", 1, "impressa"], ["tampa_pico", 1, "impressa"],
-  ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 2, "comprada"], ["rele", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
+  ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 3, "comprada"], ["nivel", 1, "comprada"], ["rele", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
   ["bateria", 1, "comprada"], ["pico", 1, "comprada"], ["cabos", 1, "cabo"]];
 module montada(n, k = 0) {
   if (MARCO) translate([X_PI, Y_CAIXA, Z_CAIXA]) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
@@ -249,6 +254,7 @@ module montada(n, k = 0) {
   else if (n == "trilho") trilho(k == 0 ? Z_T1 : Z_T2);
   else if (n == "drc") drc();
   else if (n == "ddr") ddr(k);
+  else if (n == "nivel") nivel();
   else if (n == "rele") rele();
   else if (n == "ssr") ssr(k);
   else if (n == "wago") wago(k);
@@ -268,7 +274,7 @@ EXP = vista == "explodida" ? 1 : 0;
 module c8_conjunto() {
   placa();
   translate([0, 0, 0]) { trilho(Z_T1); trilho(Z_T2); }
-  translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); rele(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }
+  translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); ddr(2); nivel(); rele(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }
   translate([0, 0, -40 * EXP]) bateria(0);
   translate([0, 40 * EXP, 0]) caixa_pi();
   translate([0, 80 * EXP, 0]) pico();

@@ -18,6 +18,8 @@ firmware/
     drivers/               MCP23017, DRV8833, TCA9548A, NAU7802, AS7341, EZO (pH/EC/ORP), com o datasheet citado
     config_torre.py        pinos, endereços, canais e limites de cada instrumento (com as fontes)
     config_sondas.py · config_fluorimetro.py
+    avisos.py · config_avisos.py  o Pico W dos avisos da central de energia (T209): 4 sinais com repique, fila até a
+                           tela confirmar; tela calada com alarme ativo → Wi-Fi da casa → direto para a nuvem
     transporte.py          servidor TCP linha a linha (mesmo código no Pico e no PC) + transporte em memória
     wifi.py                Wi-Fi do Pico com reconexão (1, 2, 4 … 30 s) e o servidor por cima
     inicio.py              monta config + HAL + transporte → núcleo
@@ -40,6 +42,7 @@ cd software/firmware
 | `test_idempotencia.py` | mesmo id → mesma resposta sem repetir a ação (inclusive depois de reconectar e quando a resposta foi um `err` depois de mexer); memória dos últimos 16; reinício perde a memória e nasce desligado |
 | `test_intertravamentos.py` | um teste por intertravamento (abaixo), com relógio falso |
 | `test_config.py` | canais da torre = `torre.mapa.json`; 2 bits por mini sem repetir; a HAL do Pico liga o bit certo num I2C falso e desliga tudo; só módulos que o MicroPython tem; **compila no `mpy-cross` 1.29** |
+| `test_avisos.py` | o Pico dos avisos: o vazamento é alarme em 0 e os outros em 1; repique de 1 leitura não vira aviso; a volta ao normal também é avisada, em ordem; tela calada 60 s com alarme ativo → troca para a rede da casa e entrega na nuvem; nuvem fora → tenta até aceitar; depois volta para a tela |
 | `test_ponta_a_ponta.py` | o **Edge de verdade** (`TransporteWiFi`, `Executor`, `Banco`) fala por TCP com o firmware rodando em outro processo (`pc.py`): dosar/ler/estado e reenvio do mesmo id; **um KH curto completo** (lavar, purgar, amostra 2 g, agitar, aguardar, titular até `delta_mV` 150, esvaziar) termina `concluida` com eventos válidos; o firmware reinicia → boot novo e o Edge reconecta sozinho; sem `vida` do Edge → `evt estado_seguro` |
 
 ## Rodar no PC e falar com o Edge
@@ -151,3 +154,8 @@ Sondas e fluorímetro ainda não têm hardware desenhado: `config_sondas.py` (EZ
 - **SMUX do AS7341:** bytes da biblioteca Adafruit_AS7341; conferir na nota de aplicação da ams.
 - Não testado em placa: `hal_pico.py`, `wifi.py` e os drivers só foram importados, compilados (`mpy-cross`) e exercitados
   com um I2C falso.
+
+## Pico dos avisos (central de energia) · falta
+`arl/avisos.py` é a lógica, testada no PC. Falta ligá-la no `main.py` do Pico: as 2 redes no `config_local.py` (a da tela e a da casa),
+a troca de rede (`network.WLAN.connect`) e o envio para a nuvem (HTTPS do Core, com o token do aparelho), e a mensagem
+`evt aviso` no contrato (hoje a forma {sinal, ativo, seq} é só deste módulo; vira contrato 1.2).

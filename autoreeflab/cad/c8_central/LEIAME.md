@@ -131,3 +131,39 @@ pelas recomendações do T192, revisável quando chegarem as etiquetas das bomba
   projeto do sump (a central e a tela já fazem o papel de controlador); a bomba de retorno fica fora da Shelly (T193: a
   documentação não garante o estado da saída num travamento).
 - **Modelo:** a bateria nova (254 de altura) não cabe sob o trilho de potência em z = 200: os trilhos sobem (próximo tick).
+
+## Sensores de vazamento do laço (T206, 06/12/2026 · dados; modelo no próximo tick)
+O laço de segurança (botão de emergência + vazamento em série, normalmente fechado) tinha os sensores sem peça definida.
+Escolha, pela ficha oficial da Finder série 72 (`datasheets/finder-serie72.pdf`):
+- **Sensor de piso Finder 072.11** (×3: no piso do móvel sob o sump, sob a torre e sob a caixa de energia / régua):
+  eletrodos de inox AISI 301 a **1 mm do chão**, fixação por parafuso até M5, cabo até 200 m, até +100 °C.
+- **Relé de nível Finder 72.01** de 24 V DC (sensibilidade 5–150 kΩ ajustável; funções FL/FS/ES/EL por chave; trilho de
+  35 mm): os eletrodos trabalham com **4 V AC e 0,2 mA** (corrente alternada: não eletrolisa a água salgada). Os 3 sensores
+  em paralelo nos bornes B1–B3: qualquer um molhado dispara.
+- **À prova de falha:** função **FS (enchimento, 0,5 s)** com 2 eletrodos: com o piso seco o relé fica energizado; quando
+  molha, desenergiza; sem alimentação, desenergiza na hora (ficha, "Filling functions"). O contato **NA (11-14)** entra
+  no laço: abre quando molha **e** quando o relé fica sem energia. (A Finder sugere a função E para inundação de piso,
+  mas nela o contato que abre o laço é o NF, que **fecha** sem alimentação: não é à prova de falha.) Limite: um cabo de
+  sensor rompido parece "seco" e não dispara; o 4º aviso abaixo e um teste mensal (molhar o sensor) cobrem isso.
+- **Isolamento:** nos tipos de 24 V DC **não há isolamento** entre eletrodos e alimentação (ficha: "There is no electrical
+  isolation between electrodes and supply voltage for the 24 V DC types"); com água do mar no piso (que pode tocar a água
+  do aquário, aterrada pelos aparelhos) isso não serve no barramento comum. Solução: o 72.01 alimentado por uma fonte
+  **isolada** só dele (Mean Well DDR-15G-24, a mesma família da DDR-15G-5, 9–36 V → 24 V isolado), com o 0 V dela solto.
+- **Carga mínima do contato:** o contato padrão (AgNi) pede 500 mW (10 V / 5 mA); o laço passa ~7 mA da bobina do 38.51 +
+  10,5 mA do 38.81 de estado a 24 V (~420 mW): no limite. Usar a versão **para cargas baixas (5 V / 1 mA)** que a ficha
+  oferece ("Available also for contact loads down to 5 V, 1 mA").
+- **4º aviso:** o contato NF (11-12) do 72.01 alimenta um 4º Finder 38.81 → Pico W (GP5): a tela distingue **vazamento**
+  de **botão de emergência**.
+- ESTIMADO: a largura do 72.01 no trilho (desenho da ficha em imagem; 35 mm pelo texto do resumo da série) e a do sensor.
+
+## Aviso local que não depende da tela (T208, 06/12/2026)
+Na porta do móvel, junto do botão de emergência (todos Schneider Harmony XB5, furo de 22 mm), **ligados só por fio**:
+- **Vazamento:** cigarra **XB5KSB** (90 dB, 24 V AC/DC, som contínuo ou intermitente pelo borne) + luz vermelha
+  **XB5AVB4** (LED 24 V, 18 mA pelos distribuidores), em paralelo com a entrada do 4º 38.81, no contato **NF (11-12) do
+  72.01**: tocam quando um sensor molha, com o Pico, a tela ou a internet fora. (Também tocariam com o 72.01 sem energia:
+  aí o laço já abriu e o relé de segurança já cortou; a cigarra avisa que algo está errado.)
+- **Falta de luz:** luz âmbar **XB5AVB5** no lado que fecha na falha do relé **AC fail** da DRS-480-24 (relés reversíveis,
+  ficha DRS-480: "AC fail … Relay contact output"); o outro lado continua indo ao 38.81. Acende sem programa.
+- O consumo extra cabe nos contatos (16 A no 72.01; 30 V / 1 A nos relés da DRS) e na fonte isolada do 72.01 não passa
+  (a cigarra e a luz ficam no barramento comum, alimentadas pelo +24 V que o contato do 72.01 chaveia; ESTIMADO da corrente
+  da cigarra: ~20 mA, a ficha não traz).
