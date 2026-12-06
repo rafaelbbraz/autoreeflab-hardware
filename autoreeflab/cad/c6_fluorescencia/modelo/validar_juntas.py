@@ -6,7 +6,7 @@ Confere, por geometria, que TODA peça da C6 está presa e nada fica solto. Font
 FIXADORES()). Testes (os mesmos da torre): 1. peça inteira e sem furo fechado; 2. cópias iguais; 3. interferência
 (> 1 mm³) antes de juntar as peças coladas/rosqueadas; 4. cada parafuso (furo alinhado, cabeça assenta, inserto/porca com
 parede); 5. travamento (±0,6 mm e giro em x, y, z): só ficam livres os movimentos do projeto (LIVRE); 6. mangueira ou cabo
-dentro de peça; 7. uso: os frascos saem pela frente do nicho (C6c-2), a tampa da câmara sai sem os parafusos, depois a cubeta sai por cima,
+dentro de peça; 7. uso: os frascos saem por cima (berço de fora, C6d), a tampa da câmara sai sem os parafusos, depois a cubeta sai por cima,
 a tampa da caixa sai para trás sem os parafusos.
 O QUE MUDOU EM RELAÇÃO À C4: o "chão" é a BASE impressa (bandeja de gota); as minis são presas por berço + abraçadeira de
 nylon (a abraçadeira, fechada atrás da parede, vira uma peça só com a caixa); os frascos ficam soltos para cima no anel
@@ -26,8 +26,7 @@ CHAO = "base#0"
 PASSO = 0.6; TOL_BATE = 0.3; TOL_INTERF = 1.0
 
 # peças que viram UMA só para o teste de travamento (rosqueadas, coladas ou presas sem parafuso de junta)
-UNIDAS = [(f"abracadeira#{k}", "caixa#0", "abraçadeira de nylon fechada atrás da parede da frente") for k in range(5)] + \
-         [("prensa_m12#0", "caixa#0", "prensa-cabo rosqueado com contraporca"),
+UNIDAS = [("prensa_m12#0", "tampa_caixa#0", "prensa-cabo rosqueado com contraporca (C6d: na tampa)"),
           ("filtro_ex_uv#0", "bucha_led#0", "pilha do LED: filtro, bucha e LED apertados pela tampa do LED"), ("led_uv#0", "bucha_led#0", "idem"),
           ("filtro_ex_azul#0", "bucha_led#1", "idem"), ("led_azul#0", "bucha_led#1", "idem"),
           ("filtro_em_opa#0", "espacador_opa#0", "pilha do detector: filtro e espaçador apertados pela placa do detector"),
@@ -316,13 +315,10 @@ def main():
             x = CABOS ^ P[nm]
             if x.volume() > 0.5: R["tubos"].append(f"{nm}: {round(x.volume(), 1)} mm³ de cabo por dentro da peça, em {[round(v) for v in x.bounding_box()]}")
     # 7. uso
-    for k in range(3):
+    for k in range(2):
         nm = f"frasco#{k}"; corpo, meus = junta([nm])
-        # C6c-2: o frasco fica no nicho da frente do casco: sobe 6,5 (sai do anel de 6) e sai pela frente (−y)
-        q = []
-        for dy in [0, -10, -20, -30, -40, -50, -60, -70, -80]:
-            q += [x for x in bate_em(move(corpo, t=(0, dy, 6.5)), [nm], meus, todos=True) if x not in q]
-        if q: R["uso"].append(f"{nm}: não sai pela frente do nicho (sobe 6,5 e anda 80 para a frente; bate em {q})")
+        q = bate_em(move(corpo, t=(0, 0, 130)), [nm], meus, todos=True)   # C6d: berço de fora, o frasco sai por cima
+        if q: R["uso"].append(f"{nm}: não sai 130 mm por cima (bate em {q})")
     sem_t = [i for i, f in enumerate(F) if f["grupo"].startswith("tampa-câmara")]
     corpo, meus = junta(["tampa_camara#0"])
     q = bate_em(move(corpo, t=(0, 0, 40)), ["tampa_camara#0"], meus, todos=True, sem_paraf=sem_t)
@@ -352,8 +348,8 @@ def main():
     sys.exit(0 if total == 0 else 1)
 
 AUTOTESTE = [["tampa_led-câmara (inox M3)"], ["cobertura-placa_det-câmara (inox M3)"], ["tampa-câmara (inox M3)"], ["base-câmara (inox M3)"],
-             ["base-caixa (inox M3)"], ["tampa-caixa (inox M3)"], ["placa_A-coluna (inox M3)"], ["perfurada-coluna (inox M3)"],
-             ["pico-coluna (nylon M2)"], ["presilha_coletor-caixa (inox M3)"], ["presilha_linhas-caixa (inox M3)"]]
+             ["base-caixa (inox M3)"], ["tampa-caixa (inox M3)"], ["placa_A-tampa (inox M3)"], ["perfurada-tampa (inox M3)"],
+             ["pico-tampa (nylon M2)"], ["presilha_coletor-caixa (inox M3)"], ["regua_minis-caixa (inox M3)"], ["base-casco (inox M3)"], ["base-suporte_frascos (inox M3)"]]
 def autoteste():
     """sem cada grupo de parafusos, o validador TEM de acusar peça solta (senão ele não está testando nada)."""
     ok = True

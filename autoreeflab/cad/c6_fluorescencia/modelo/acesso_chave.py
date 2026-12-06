@@ -20,19 +20,19 @@ import validar_juntas as vj
 
 # pecas/bancada: prefixos do nome da peça ("trava_vidro#2" = só aquela cópia)
 ETAPAS = [
-    dict(passo="1 eletrônica na caixa (bancada, caixa de frente para baixo, boca para cima)",
-         bancada=["caixa", "prensa_", "pico_w", "placa_a", "placa_potencia"], grupos=["pico-coluna (nylon M2)", "placa_A-coluna (inox M3)", "perfurada-coluna (inox M3)"]),
+    dict(passo="1 eletrônica na tampa (bancada, tampa de face para baixo, colunas para cima)",
+         bancada=["tampa_caixa", "prensa_", "pico_w", "placa_a", "placa_potencia"], grupos=["pico-tampa (nylon M2)", "placa_A-tampa (inox M3)", "perfurada-tampa (inox M3)"]),
     dict(passo="2 óptica na câmara (bancada): pilhas dos LEDs + tampas; filtros, espaçadores, placas dos detectores + coberturas",
          bancada=["camara", "bucha_led", "led_", "filtro_", "espacador_", "placa_det", "tampa_led", "cobertura_det"],
          grupos=["tampa_led-câmara (inox M3)", "cobertura-placa_det-câmara (inox M3)"]),
-    dict(passo="3 câmara e caixa na base (parafusos escareados por baixo)",
-         pecas=["base", "camara", "bucha_led", "led_", "filtro_", "espacador_", "placa_det", "tampa_led", "cobertura_det", "caixa", "prensa_", "pico_w", "placa_a", "placa_potencia"],
-         grupos=["base-câmara (inox M3)", "base-caixa (inox M3)"]),
-    dict(passo="4 minis nos berços (abraçadeiras), presilhas do coletor e das linhas", pecas=["mini", "abracadeira", "presilha_"],
-         grupos=["presilha_coletor-caixa (inox M3)", "presilha_linhas-caixa (inox M3)"]),
+    dict(passo="3 câmara, caixa e berço na base (parafusos escareados por baixo)",
+         pecas=["base", "camara", "bucha_led", "led_", "filtro_", "espacador_", "placa_det", "tampa_led", "cobertura_det", "caixa", "suporte_frascos"],
+         grupos=["base-câmara (inox M3)", "base-caixa (inox M3)", "base-suporte_frascos (inox M3)"]),
+    dict(passo="4 minis nos berços (motor para dentro), régua das minis, presilha do coletor", pecas=["mini", "regua_minis", "presilha_"],
+         grupos=["regua_minis-caixa (inox M3)", "presilha_coletor-caixa (inox M3)"]),
     dict(passo="5 cubeta e rubi; tampa da câmara", pecas=["cubeta", "rubi", "tampa_camara"], grupos=["tampa-câmara (inox M3)"]),
-    dict(passo="6 frascos; tampa de trás da caixa", pecas=["frasco", "tampa_caixa"], grupos=["tampa-caixa (inox M3)"]),
-    dict(passo="7 (C6c) casco com o acrílico já colado por cima de tudo; 2 M3 atrás", pecas=["casco", "acrilico"], grupos=["casco-tampa_caixa (inox M3)"]),
+    dict(passo="6 tampa de trás (com a eletrônica)", pecas=["tampa_caixa", "prensa_", "pico_w", "placa_a", "placa_potencia"], grupos=["tampa-caixa (inox M3)"]),
+    dict(passo="7 casco com o acrílico já colado, por cima de tudo (4 M3 por baixo da base); frascos no berço", pecas=["casco", "acrilico", "frasco"], grupos=["base-casco (inox M3)"]),
 ]
 TOL = 0.5
 

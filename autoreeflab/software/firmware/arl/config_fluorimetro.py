@@ -49,6 +49,7 @@ class Fluorimetro:
     WDT_MS = 8000
     VIDA_MAX_MS = 5000
     PERIODO_MS = 20
+    # C6d (06/12): o canal 5 (RO) puxa da linha de RO do laboratório, como a torre; só OPA e padrão ficam em frascos (berço de fora)
     UL_S = {1: 12.0, 2: 12.0, 3: 12.0, 4: 12.0, 5: 12.0}   # µL/s de cada mini (calibrar; monitor-diy UL_S_PADRAO)
     TEMPO_MAX_S = {"amostra": 600, "ro": 600, "descarte": 900, "reagente": 60}
     FATOR_TEMPO = 1.0              # a dose por tempo É o tempo previsto; o limite fica no TEMPO_MAX_S

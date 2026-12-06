@@ -63,7 +63,7 @@ DRV = [12.7, 20.3, 1.6]; REG5 = [12.7, 17.8, 2.8]; REG3 = [10.2, 12.7, 1.8];
 // Lapp SKINTOP ST-M M12 × 1,5: aperta 3,5–7, chave 15, comprimento 30, rosca 8; contraporca GMP-GL-M chave 17.
 PRENSA12 = [12, 15, 30, 8, 17]; H_CONTRA = 5;   // altura da contraporca: ESTIMADO
 // Mini DC (cópia de monitor-diy/modulo_bombas.scad r17: o `use` não traz variáveis). Divisão cabeça/motor ESTIMADA.
-MI_C = [12, 11.7, 14.5]; MI_ML = 31.8 - 12; MI_P = 6;
+MI_C = [12, 11.7, 14.5]; MI_ML = 31.8 - 12; MI_P = 6; MI_MD = 10;   // motorredutor M20 Ø10
 // Tê barbado Nordson T210-1 (barb 210: OD 2,39 para mangueira de 1,6 de ID). Corpo e comprimento do barb: ESTIMADO.
 TE_CORPO = 5; TE_BARB = [2.39, 7];
 UNIAO = [4, 8];                // união barbada reta entre a mangueira da mini (OD 3) e a de silicone: ESTIMADO (como a torre)
@@ -77,11 +77,15 @@ function d_passa(t) = t == "M2" ? 2.4 : t == "M2.5" ? 2.9 : 3.4;
 function af_porca(t) = t == "M2" ? 4.0 : 5.5;
 function h_porca(t) = t == "M2" ? 1.6 : 2.4;
 
-// ======================= LAYOUT =======================
+// ======================= LAYOUT (C6d, 06/12/2026: o miolo reorganizado para caber num casco justo) =======================
+// Pedido do usuário: "igual a torre, tudo dentro e fechado e compacto e as garrafas de fora". A câmara à esquerda, a caixa
+// da eletrônica à direita; as 5 minis GIRADAS 90° (cabeça na frente do painel, motor para dentro da caixa) a 22 mm uma da
+// outra; a eletrônica na TAMPA de trás; o RO vem da linha do laboratório (como na torre) e só o OPA e o padrão ficam em
+// frascos, num berço de fora. Origem: canto da frente-esquerda-embaixo da base (= do casco).
 TB = 4;                         // espessura da base
-BW = 232; BD = 200; RIM = [2.5, 10];   // base e borda (bandeja de gota)
+BW = 203; BD = 108.5; RIM = [2.5, 10];   // base e borda (bandeja de gota) = contorno do casco
 // câmara óptica
-CCX = 48; CCY = 62;              // centro da cubeta
+CCX = 42.5; CCY = 46;           // centro da cubeta
 HB = 25;                         // meia largura do corpo (50 × 50)
 FUNDO = 6; HCAM = 36;            // fundo do poço da cubeta; altura do corpo
 ZB = FUNDO + CUB_Z;              // plano do feixe (no corpo)
@@ -100,41 +104,37 @@ RUBI_C = [-11, -10.5];           // centro do poço do rubi (no corpo)
 P1 = [[-7.5, 0], RUBI_C]; P2 = [[0, -8.0], RUBI_C];   // furinhos Ø1,0: LED azul → rubi → detector da clorofila
 TAMPA_TOPO = 50;                 // topo da tampa da câmara (no corpo)
 SAIA = 3;
-// caixa da eletrônica + painel das minis
-CX = [6, 226]; Y_PF = 146; FW = 5; Y_FI = Y_PF + FW; Y_CT = 190; CZ = [TB, 124]; PAR = 3;
-XM = [28, 68, 108, 148, 188]; ZM = 70;                   // minis: 0 descarte, 1 amostra, 2 OPA, 3 padrão, 4 RO
+// caixa da eletrônica = painel das minis
+X_CX0 = CCX + 35; W_CX = 114; CX = [X_CX0, X_CX0 + W_CX];
+Y_PF = 58; FW = 5; Y_FI = Y_PF + FW; Y_CT = Y_PF + 42; CZ = [TB, 112]; PAR = 3;
+P_MINI = 22; XM = [for (k = [0:4]) X_CX0 + 13 + P_MINI * k]; ZM = 58;   // minis: 0 descarte, 1 amostra, 2 OPA, 3 padrão, 4 RO
 NOME_MINI = ["descarte", "amostra", "OPA", "padrão", "RO"];
-Y_MB = Y_PF + 2;                 // costas da mini (no fundo do berço de 2 mm)
-Y_TUBO = Y_MB - MI_C[1] / 2;     // eixo da mangueira da mini
-Y_L = 140;                       // eixo das linhas nas presilhas (coletor, descarte, amostra)
-Z_COL = 110;                     // coletor
-FRASCOS = [[106, 40, 60, "OPA", "#7a8a3e", 2], [150, 40, 30, "padrão NH4+", "#2e86c1", 3], [194, 40, 60, "RO", "#bfe3ea", 4]];   // x, y, mL, nome, cor, mini (no nicho da frente)
+YH = Y_PF + 2 - MI_C[0] / 2;    // centro da cabeça girada (costas no fundo do berço de 2 mm); as pontas da mangueira ficam aqui
+Y_TUBO = YH;
+Y_L = YH - 8;                   // coletor (= CCY: entra reto na cubeta)
+Z_COL = 98;                     // coletor
+X_CAN = BW - 7.5;               // canal das linhas que chegam, entre a caixa e a parede direita do casco
+Y_LN = [0, 30, 34, 38, 42]; Z_LN = [0, 21, 25, 29, 33];   // trilhas das entradas (amostra, OPA, padrão, RO) na frente das minis
+FRASCOS = [[BW + 30, 34, 60, "OPA", "#7a8a3e", 2], [BW + 30, 80, 30, "padrão NH4+", "#2e86c1", 3]];   // x, y, mL, nome, cor, mini
+Z_ENT = [110, 106];             // altura em que cada sucção atravessa a parede direita do casco
 function dimf(v) = v >= 60 ? [42, 95] : [33, 75];
-// eletrônica (na face de trás da parede da frente; w = distância a partir de Y_FI)
-W_COL = 8;
-PICO_C = [188, 100]; PLACA_A = [50, 40, 1.6]; PLACA_A_C = [45, 98]; PLACA_A_F = [44, 34];   // placa A PRÓPRIA (ADS1220)
-PERF = [70, 36, 1.6]; PERF_C = [115, 93]; PERF_F = [65, 30];                                  // placa perfurada: ESTIMADO
-PRENSA_P = [172, 36];            // y, z do prensa-cabo M12 na parede direita
-CABO_X = [26, 31, 36, 41]; CABO_Z = 29;   // furos dos cabos da câmara na parede da frente: LED azul, det clorofila, det OPA, LED UV
+// eletrônica na TAMPA de trás (componentes para a frente); w = distância da face de dentro da tampa
+W_COL = 8; Y_PLACA = Y_CT - W_COL;
+PICO_C = [X_CX0 + 90, 36]; PLACA_A = [50, 40, 1.6]; PLACA_A_C = [X_CX0 + 38, 33]; PLACA_A_F = [44, 34];   // Pico em pé (antena para cima)
+PERF = [70, 36, 1.6]; PERF_C = [X_CX0 + 57, 86]; PERF_F = [65, 30];                                       // placa perfurada: ESTIMADO
+PRENSA_P = [X_CX0 + 101, 82];  // x, z do prensa-cabo M12 na tampa (sai para trás)
+CABO_Y = [Y_PF + 34, Y_PF + 16, CCY + HB + PLACA_DET[2] + COB[2] + 6, Y_PF + 8]; CABO_ZS = [25, 21, 25, 25];   // furos dos cabos da câmara na parede esquerda da caixa: LED azul, det clorofila, det OPA, LED UV
 
-// ======================= C6c (06/12/2026): GABINETE NA LINGUAGEM DA TORRE =======================
-// Pedido do usuário: "algo mais bonito assim como a torre". Forma escolhida: gabinete arredondado (refs Mobbin: forno
-// elétrico e air fryer da bella, Robot.com, Ghost Core; ver ../../../_controle/DESENHO_EQUIPAMENTOS.md).
-//   CASCO osso (PETG) por cima de tudo, cantos R14 em planta, chanfro de 4 no topo, só 4 mm acima do que tem dentro.
-//   Frente com 2 aberturas em U abertas para baixo (imprime de cabeça para baixo SEM ponte): o VISOR da câmara, com
-//   ACRÍLICO fumê de 2 mm colado por dentro (silicone neutro), e o NICHO dos 3 frascos, aberto (troca do frasco pela
-//   frente, como o reservatório de uma cafeteira). Filete verde-água (troca de cor no AMS) na faixa de cima.
-//   BASE grafite (a bandeja de gota de sempre, agora arredondada, com os anéis dos frascos). O casco preso por 2 M3
-//   atrás, nos ressaltos da tampa da caixa. C6c-2 (pedido do usuário: "o máximo de compacta possível"): os frascos
-//   voltaram para dentro (o berço lateral somava 60 mm de largura e deixava a frente vazia) e o casco baixou 4 mm.
-R_C = 14; W_C = 2.5; Z_C0 = TB + RIM[1]; Z_C1 = 146; CHF = 4; W_TOPO = 3;
-JANELAS = [[22, 72], [80, 216]]; JAN_Z = 128; JAN_R = 8;   // visor da câmara (com acrílico) e nicho dos frascos (aberto); os dois abrem embaixo
-Z_LUZ = [132, 133.6];                                 // filete verde-água
-ACR = [[16, 2.6, TB + 0.1], [78, 4.6, JAN_Z + 6]];    // acrílico fumê 2 mm (comprado, cortado sob medida)
+// ======================= CASCO (C6c/C6d) =======================
+R_C = 14; W_C = 2.5; Z_C0 = TB + RIM[1]; Z_C1 = 120; CHF = 4; W_TOPO = 3;
+JANELA = [20, 183]; JAN_Z = 100; JAN_R = 8;           // visor (abre embaixo), fechado pelo acrílico
+Z_LUZ = [106, 107.6];                                 // filete verde-água
+ACR = [[14.5, 2.6, TB + 0.1], [188.5, 4.6, JAN_Z + 6]];   // acrílico fumê 2 mm (comprado, cortado sob medida)
 ESP = [W_C - 0.01, 4.8, 6];                           // espessamento da borda de baixo (dentro) e o lábio que entra na bandeja
 LABIO = [2.6, 4.7, 4];
-Y_BOSS = BD - 2.6;                                    // ressaltos da tampa da caixa vão até aqui (folga 0,1 até o casco)
-ANEL_H = 6; ZFR = TB;                                             // frascos no piso da base (C6c-2: de volta para dentro, no nicho)
+// berço dos frascos (de fora, à direita), preso por baixo às abas da base
+ZFR = TB; BERCO = [BW + 4, 3, BW + 56, 104]; R_B = 14; ANEL_H = 10;
+ABAS_Y = [8, 59]; ABA = [BW - 15, BW + 20]; X_ABA = BW + 10;
 
 // ======================= CORES =======================
 C_CASCA = "#eef1ef"; C_ESC = "#2b3335"; C_FUME = [0.07, 0.12, 0.12, 0.62]; C_LUZ = "#19b39f";   // as mesmas da torre
@@ -162,21 +162,23 @@ F_TLED = [for (a = [0, 180], t = [-15, 15]) ["tampa_led-câmara (inox M3)", PB(a
 F_DET = [for (a = [90, 270], t = [-12, 12]) ["cobertura-placa_det-câmara (inox M3)", PB(a, HB + PLACA_DET[2] + COB[2], t), DENTRO(a), PLACA_DET[2] + COB[2], "pan", "ins", "M3"]];
 F_TCAM = [for (q = [[19, -19], [-19, 19]]) ["tampa-câmara (inox M3)", [CCX + q[0], CCY + q[1], TB + HCAM + 4], [0, 0, -1], 4, "pan", "ins", "M3"]];
 F_BCAM = [for (sx = [-19, 19], sy = [-19, 19]) ["base-câmara (inox M3)", [CCX + sx, CCY + sy, 0], [0, 0, 1], TB, "esc", "ins", "M3"]];
-F_BCX = [for (x = [60, 172], y = [160, 182]) ["base-caixa (inox M3)", [x, y, 0], [0, 0, 1], TB, "esc", "ins", "M3"]];
-TAMPA_XZ = [[13.5, 20], [116, 20], [218.5, 20], [13.5, 116.5], [116, 116.5], [218.5, 116.5]];
+F_BCX = [for (x = [X_CX0 + 30, X_CX0 + 84]) ["base-caixa (inox M3)", [x, Y_FI + 6, 0], [0, 0, 1], TB, "esc", "ins", "M3"]];
+TAMPA_XZ = [[X_CX0 + 7.5, 40], [X_CX0 + W_CX - 7.5, 22], [X_CX0 + 7.5, CZ[1] - 7.5], [X_CX0 + W_CX - 7.5, CZ[1] - 7.5]];   // as de baixo acima da borda da bandeja (a chave passa); a da esquerda acima dos cabos da câmara
 F_TCX = [for (q = TAMPA_XZ) ["tampa-caixa (inox M3)", [q[0], Y_CT + PAR, q[1]], [0, -1, 0], PAR, "esc", "ins", "M3"]];
-F_PLA = [for (sx = [-1, 1], sz = [-1, 1]) ["placa_A-coluna (inox M3)", [PLACA_A_C[0] + sx * PLACA_A_F[0] / 2, Y_FI + W_COL + PLACA_A[2], PLACA_A_C[1] + sz * PLACA_A_F[1] / 2], [0, -1, 0], PLACA_A[2], "pan", "ins", "M3"]];
-F_PERF = [for (sx = [-1, 1], sz = [-1, 1]) ["perfurada-coluna (inox M3)", [PERF_C[0] + sx * PERF_F[0] / 2, Y_FI + W_COL + PERF[2], PERF_C[1] + sz * PERF_F[1] / 2], [0, -1, 0], PERF[2], "pan", "ins", "M3"]];
-// Pico W como na C4: 2 pinos impressos do lado do USB; do lado da antena 2 parafusos de NYLON M2 com porca de nylon no rebaixo da face da frente
-PINOS_PICO = [for (s = [-1, 1]) [PICO_C[0] - PICO_FUROS[0] / 2, Y_FI, PICO_C[1] + s * PICO_FUROS[1] / 2]];
-F_PICO = [for (s = [-1, 1]) ["pico-coluna (nylon M2)", [PICO_C[0] + PICO_FUROS[0] / 2, Y_FI + W_COL + PICO[2], PICO_C[1] + s * PICO_FUROS[1] / 2], [0, -1, 0], PICO[2] + W_COL + FW - 1.8, "pan", "porca", "M2"]];
-PRES_COL = [56, 180, 104, 120]; T_PRES = 12;      // presilha do coletor: x0, x1, z0, z1
-F_COL = [for (x = [88, 128, 168]) ["presilha_coletor-caixa (inox M3)", [x, Y_PF - T_PRES, 116], [0, 1, 0], T_PRES + FW, "pan", "ins", "M3"]];
-PRES_LIN = [6, 26, 100, 122];
-F_LIN = [for (x = [10.5, 17.5]) ["presilha_linhas-caixa (inox M3)", [x, Y_PF - T_PRES, 111], [0, 1, 0], T_PRES + FW, "pan", "ins", "M3"]];
-F_CASCO = [for (x = [60, 172]) ["casco-tampa_caixa (inox M3)", [x, BD, 70], [0, -1, 0], BD - Y_BOSS, "pan", "ins", "M3"]];   // cabeça panela: escareado deixaria < 2 mm na parede de 2,5
-function FIXADORES() = concat(F_TLED, F_DET, F_TCAM, F_BCAM, F_BCX, F_TCX, F_PLA, F_PERF, F_PICO, F_COL, F_LIN, F_CASCO);
-function METAL() = concat(F_TCX, F_PLA, F_PERF, F_COL, F_BCX, F_CASCO);
+F_PLA = [for (sx = [-1, 1], sz = [-1, 1]) ["placa_A-tampa (inox M3)", [PLACA_A_C[0] + sx * PLACA_A_F[0] / 2, Y_PLACA - PLACA_A[2], PLACA_A_C[1] + sz * PLACA_A_F[1] / 2], [0, 1, 0], PLACA_A[2], "pan", "ins", "M3"]];
+F_PERF = [for (sx = [-1, 1], sz = [-1, 1]) ["perfurada-tampa (inox M3)", [PERF_C[0] + sx * PERF_F[0] / 2, Y_PLACA - PERF[2], PERF_C[1] + sz * PERF_F[1] / 2], [0, 1, 0], PERF[2], "pan", "ins", "M3"]];
+// Pico W em pé (antena para cima): 2 pinos impressos do lado do USB (embaixo); do lado da antena 2 parafusos de NYLON M2
+// com porca de nylon no rebaixo da face de fora da tampa
+PINOS_PICO = [for (s = [-1, 1]) [PICO_C[0] + s * PICO_FUROS[1] / 2, Y_PLACA, PICO_C[1] - PICO_FUROS[0] / 2]];
+F_PICO = [for (s = [-1, 1]) ["pico-tampa (nylon M2)", [PICO_C[0] + s * PICO_FUROS[1] / 2, Y_PLACA - PICO[2], PICO_C[1] + PICO_FUROS[0] / 2], [0, 1, 0], PICO[2] + W_COL + PAR - 1.8, "pan", "porca", "M2"]];
+T_PRES = 18; PRES_COL = [XM[0] + 7, 172, Z_COL - 6, Z_COL + 10];   // presilha do coletor: x0, x1, z0, z1
+F_COL = [for (k = [1:3]) ["presilha_coletor-caixa (inox M3)", [XM[k] + 11, Y_PF - T_PRES, Z_COL + 6], [0, 1, 0], T_PRES + FW, "pan", "ins", "M3"]];
+Y_RG = YH - MI_C[0] / 2 - 4; RG = [XM[0] - 6.5, XM[4] + 7];       // régua das minis: aperta as 5 cabeças nos berços
+F_MIN = [for (k = [0:3]) ["regua_minis-caixa (inox M3)", [XM[k] + P_MINI / 2, Y_RG, ZM], [0, 1, 0], Y_PF - Y_RG + FW, "pan", "ins", "M3"]];
+F_CASCO = [for (p = [[7.2, 22], [35, BD - 7.2], [65, BD - 7.2], [BW - 7.2, 18]]) ["base-casco (inox M3)", [p[0], p[1], 0], [0, 0, 1], TB, "esc", "ins", "M3"]];
+F_BERCO = [for (y = ABAS_Y) ["base-suporte_frascos (inox M3)", [X_ABA, y, 0], [0, 0, 1], TB, "esc", "ins", "M3"]];
+function FIXADORES() = concat(F_TLED, F_DET, F_TCAM, F_BCAM, F_BCX, F_TCX, F_PLA, F_PERF, F_PICO, F_COL, F_MIN, F_CASCO, F_BERCO);
+function METAL() = concat(F_TCX, F_PLA, F_PERF, F_COL, F_BCX, F_MIN);
 
 module furos_passa(L) for (f = L) translate(f[1]) eixo(f[2]) {
   translate([0, 0, -0.01]) cylinder(d = d_passa(f[6]), h = f[3] + 0.02, $fn = 16);
@@ -192,19 +194,17 @@ module fixadores_vis() for (f = FIXADORES()) let(m = f[6], dc = m == "M2" ? 4 : 
     else color(C_NYLON) translate([0, 0, f[3]]) rotate(90) hex(af_porca(m), h_porca(m));
   }
 
-// ======================= 1. BASE (bandeja de gota) =======================
-// placa de 4 + borda de 10 (segura um vazamento); 3 anéis dos frascos; parafusos escareados por baixo na câmara e na caixa.
-// C6c: cantos R14 (o contorno do casco), grafite; os 3 anéis dos frascos no nicho da frente
+// ======================= 1. BASE (bandeja de gota, grafite) =======================
+// placa de 4 + borda de 10 (segura um vazamento), cantos R14 (o contorno do casco); parafusos escareados por baixo na
+// câmara, na caixa e no casco; 2 abas à direita seguram o berço dos frascos.
+module aba2d(y) hull() { translate([ABA[0], y - 8]) square([1, 16]); translate([ABA[1] - 4, y]) circle(r = 8, $fn = 32); }
 module base() difference() {
   union() {
     linear_extrude(TB) rr_casco(0);
     difference() { linear_extrude(TB + RIM[1]) rr_casco(0); translate([0, 0, TB]) linear_extrude(RIM[1] + 1) rr_casco(RIM[0]); }
-    for (f = FRASCOS) translate([f[0], f[1], TB - 0.01]) cylinder(d = dimf(f[2])[0] + 0.8 + 4.8, h = ANEL_H);   // C6c-2: anel de 6 (era 10): o frasco sobe 6,5 e sai pela frente do nicho
+    for (y = ABAS_Y) linear_extrude(TB) aba2d(y);
   }
-  for (f = FRASCOS) translate([f[0], f[1], TB]) cylinder(d = dimf(f[2])[0] + 0.8, h = 12);   // anéis (folga 0,4)
-  translate([JANELAS[1][0], -1, TB + ANEL_H]) cube([JANELAS[1][1] - JANELAS[1][0], RIM[0] + 2, RIM[1]]);   // C6c-2: borda baixa (6) na boca do nicho: o frasco passa por cima
-  furos_passa(F_BCAM); furos_passa(F_BCX);
-  for (f = FRASCOS) translate([f[0], f[1] - dimf(f[2])[0] / 2 - 8, TB - 0.6]) linear_extrude(1) text(f[3], size = 3.5, halign = "center", valign = "center");
+  furos_passa(F_BCAM); furos_passa(F_BCX); furos_passa(F_CASCO); furos_passa(F_BERCO);
 }
 
 // ======================= 2. CÂMARA ÓPTICA (PETG preto) =======================
@@ -280,10 +280,11 @@ module tampa_cam_bloco() difference() {
 }
 module tampa_camara() difference() { na_cam() tampa_cam_local(); furos_passa(F_TCAM); }
 
-// ======================= 3. CAIXA DA ELETRÔNICA = PAINEL DAS MINIS =======================
-// A parede da frente leva as 5 minis (berço de 2 mm + abraçadeira de nylon por 2 rasgos, como a torre); atrás dela, na
-// caixa fechada: placa A (ADS1220), placa perfurada (3 DRV8833 + reguladores 5 V e 3,3 V), Pico W. Prensa-cabo M12 do
-// 24 V na parede direita. Tampa de trás com 6 M3 escareados. Imprime com a FRENTE na mesa.
+// ======================= 3. CAIXA DA ELETRÔNICA = PAINEL DAS MINIS (C6d) =======================
+// A parede da frente leva as 5 minis GIRADAS: a cabeça num berço de 2 mm na frente, o motor atravessa a parede e fica
+// dentro da caixa; uma régua impressa aperta as 5 cabeças. A eletrônica (placa A, placa perfurada, Pico W) vai na
+// TAMPA de trás, com os componentes para a frente. Os 4 cabos da câmara entram pela parede esquerda. Imprime com a FRENTE
+// na mesa.
 module caixa() difference() {
   union() {
     difference() {
@@ -291,40 +292,35 @@ module caixa() difference() {
       caixa_xyz([CX[0] + PAR, Y_FI, CZ[0] + PAR], [CX[1] - PAR, Y_CT + 1, CZ[1] - PAR]);
     }
     for (q = TAMPA_XZ) caixa_xyz([q[0] - 4.5, Y_FI - 0.01, q[1] - 4.5], [q[0] + 4.5, Y_CT, q[1] + 4.5]);         // colunas da tampa
-    for (f = F_BCX) caixa_xyz([f[1][0] - 5, Y_FI - 0.01, CZ[0] + PAR - 0.01], [f[1][0] + 5, f[1][1] + 5, CZ[0] + PAR + 8]);   // ressaltos da base (saem da parede da frente: imprimem sem suporte)
-    for (f = concat(F_PLA, F_PERF)) translate([f[1][0], Y_FI - 0.01, f[1][2]]) rotate([-90, 0, 0]) cylinder(d = 7, h = W_COL + 0.01);
-    for (f = F_PICO) translate([f[1][0], Y_FI - 0.01, f[1][2]]) rotate([-90, 0, 0]) cylinder(d = 6.5, h = W_COL + 0.01);
-    for (p = PINOS_PICO) translate(p) rotate([-90, 0, 0]) { translate([0, 0, -0.01]) cylinder(d = 6.5, h = W_COL + 0.01); cylinder(d = 1.8, h = W_COL + PICO[2] + 0.5, $fn = 16); }
-    for (f = F_COL) translate([f[1][0], Y_FI - 0.01, f[1][2]]) rotate([-90, 0, 0]) cylinder(d = 9, h = 7.5);   // ressaltos da presilha do coletor
-    caixa_xyz([CX[0] + 0.01, Y_FI - 0.01, 104], [28, Y_FI + 7.5, 120]);                                   // ressalto da presilha das linhas (bloco)
+    for (f = F_BCX) caixa_xyz([f[1][0] - 5, Y_FI - 0.01, CZ[0] + PAR - 0.01], [f[1][0] + 5, f[1][1] + 5, CZ[0] + PAR + 8]);   // ressaltos da base
+    for (f = concat(F_COL, F_MIN)) translate([f[1][0], Y_FI - 0.01, f[1][2]]) rotate([-90, 0, 0]) cylinder(d = 9, h = 7.5);  // ressaltos da presilha e da régua
   }
-  // berços das minis, folga do motor, passa-fio, rasgos da abraçadeira
   for (x = XM) {
-    caixa_xyz([x - MI_C[0] / 2 - 0.2, Y_PF - 1, ZM - MI_C[2] / 2 - 0.2], [x + MI_C[0] / 2 + 0.2, Y_MB + 0.2, ZM + MI_C[2] / 2 + 0.2]);
-    translate([x + MI_C[0] / 2 - 0.1, Y_TUBO, ZM]) rotate([0, 90, 0]) cylinder(d = 10.6, h = MI_ML + 0.8, $fn = 32);
-    caixa_xyz([x + 21.3, Y_PF - 1, ZM - 2.5], [x + 26.3, Y_FI + 1, ZM + 2.5]);
-    for (z = [ZM + MI_C[2] / 2 - 0.2, ZM - MI_C[2] / 2 - 1.4]) caixa_xyz([x - 5.85, Y_PF - 1, z], [x - 2.65, Y_FI + 1, z + 1.6]);
+    caixa_xyz([x - MI_C[1] / 2 - 0.2, Y_PF - 1, ZM - MI_C[2] / 2 - 0.2], [x + MI_C[1] / 2 + 0.2, Y_PF + 2.2, ZM + MI_C[2] / 2 + 0.2]);   // berço da cabeça
+    translate([x, Y_PF - 1, ZM]) rotate([-90, 0, 0]) cylinder(d = MI_MD + 0.6, h = FW + 2, $fn = 32);                                     // passagem do motor
   }
-  for (i = [0:3]) translate([CABO_X[i], Y_PF - 1, CABO_Z]) rotate([-90, 0, 0]) cylinder(d = i == 0 || i == 3 ? 3.0 : 4.0, h = FW + 2, $fn = 20);   // cabos da câmara (vedar com silicone neutro)
-  // prensa-cabo M12 (furo em gota: a ponta para +y, que é para cima na impressão)
-  translate([CX[1] + 1, PRENSA_P[0], PRENSA_P[1]]) rotate([0, -90, 0]) linear_extrude(PAR + 2) hull() { circle(d = PRENSA12[0] + 0.3); translate([0, (PRENSA12[0] + 0.3) / 2 * sqrt(2)]) square(0.01, center = true); }
-  furos_ins(F_TCX); furos_ins(F_BCX); furos_ins(F_PLA); furos_ins(F_PERF); furos_porca(F_PICO); furos_ins(F_COL); furos_ins(F_LIN); furos_passa(F_COL); furos_passa(F_LIN);
-  translate([CX[1] - 0.6, 160, 100]) rotate([90, 0, 90]) linear_extrude(1) text("C6 · C10", size = 6, halign = "center", valign = "center");
+  for (i = [0:3]) translate([CX[0] - 1, CABO_Y[i], CABO_ZS[i]]) rotate([0, 90, 0]) cylinder(d = i == 0 || i == 3 ? 3.0 : 4.0, h = PAR + 2, $fn = 20);   // cabos da câmara (vedar com silicone neutro)
+  furos_ins(F_TCX); furos_ins(F_BCX); furos_ins(F_COL); furos_ins(F_MIN); furos_passa(F_COL); furos_passa(F_MIN);
+  translate([CX[1] - 0.6, (Y_PF + Y_CT) / 2, 90]) rotate([90, 0, 90]) linear_extrude(1) text("C6", size = 6, halign = "center", valign = "center");
 }
+// tampa de trás = placa da eletrônica: colunas das placas (insertos), colunas e pinos do Pico W, furo do prensa-cabo
 module tampa_caixa() difference() {
   union() {
     caixa_xyz([CX[0], Y_CT, CZ[0]], [CX[1], Y_CT + PAR, CZ[1]]);
-    for (f = F_CASCO) translate([f[1][0], Y_CT + PAR - 0.01, f[1][2]]) rotate([-90, 0, 0]) cylinder(d = 9, h = Y_BOSS - Y_CT - PAR + 0.01);   // C6c: ressaltos do casco
+    for (f = concat(F_PLA, F_PERF)) translate([f[1][0], Y_PLACA, f[1][2]]) rotate([-90, 0, 0]) cylinder(d = 8.4, h = W_COL + 0.01);   // parede de 2,2 em volta do inserto
+    for (f = F_PICO) translate([f[1][0], Y_PLACA, f[1][2]]) rotate([-90, 0, 0]) cylinder(d = 6.5, h = W_COL + 0.01);
+    for (p = PINOS_PICO) translate(p) rotate([-90, 0, 0]) { cylinder(d = 6.5, h = W_COL + 0.01); translate([0, 0, -PICO[2] - 0.5]) cylinder(d = 1.8, h = PICO[2] + 0.51, $fn = 16); }
   }
-  furos_passa(F_TCX); furos_ins(F_CASCO);
-  translate([(CX[0] + CX[1]) / 2, Y_CT + PAR - 0.6, 70]) rotate([90, 0, 180]) linear_extrude(1) text("AutoReefLab · C6", size = 8, halign = "center", valign = "center");
+  furos_passa(F_TCX); furos_ins(F_PLA); furos_ins(F_PERF); furos_porca(F_PICO);
+  translate([PRENSA_P[0], Y_CT - 1, PRENSA_P[1]]) rotate([-90, 0, 0]) cylinder(d = PRENSA12[0] + 0.3, h = PAR + 2);
+  translate([(CX[0] + CX[1]) / 2 - 10, Y_CT + PAR - 0.6, 40]) rotate([90, 0, 180]) linear_extrude(1) text("AutoReefLab · C6", size = 6, halign = "center", valign = "center");
 }
-// presilhas de pressão (entrada mais estreita que a mangueira; a mangueira entra pela frente e trava no assento)
+// presilha do coletor (entrada mais estreita que a mangueira; a mangueira entra pela frente e trava no assento)
 module canal_x(x0, x1, z, d, entrada) {
   translate([x0 - 1, Y_L, z]) rotate([0, 90, 0]) cylinder(d = d, h = x1 - x0 + 2, $fn = 24);
   caixa_xyz([x0 - 1, Y_PF - T_PRES - 1, z - entrada / 2], [x1 + 1, Y_L, z + entrada / 2]);
 }
-TES = [68, 108, 148];
+TES = [XM[1], XM[2], XM[3]];
 module presilha_coletor() difference() {
   caixa_xyz([PRES_COL[0], Y_PF - T_PRES, PRES_COL[2]], [PRES_COL[1], Y_PF, PRES_COL[3]]);
   canal_x(PRES_COL[0], PRES_COL[1], Z_COL, MANG + 0.2, 2.6);
@@ -333,19 +329,22 @@ module presilha_coletor() difference() {
     caixa_xyz([x - 1.7, Y_PF - T_PRES - 1, PRES_COL[2] - 1], [x + 1.7, Y_L + 1.7, Z_COL]);                                // barb de baixo
   }
   furos_passa(F_COL);
-  // nome de cada linha em cima do seu tê (T92: em TES + 20 caía bem no furo do parafuso F_COL e sumia sob a cabeça)
-  for (i = [0:2]) translate([TES[i], Y_PF - T_PRES + 0.6, 116.5]) rotate([90, 0, 0]) linear_extrude(1) text(["A", "OPA", "NH4"][i], size = 3.5, halign = "center", valign = "center");
+  for (i = [0:2]) translate([TES[i] + 5.5, Y_PF - T_PRES + 0.6, PRES_COL[3] - 4]) rotate([90, 0, 0]) linear_extrude(1) text(["A", "OPA", "NH4"][i], size = 3, halign = "center", valign = "center");
 }
-module presilha_linhas() difference() {
-  caixa_xyz([PRES_LIN[0], Y_PF - T_PRES, PRES_LIN[2]], [PRES_LIN[1], Y_PF, PRES_LIN[3]]);
-  canal_x(PRES_LIN[0], PRES_LIN[1], 105, MANG + 0.2, 2.6);   // descarte
-  canal_x(PRES_LIN[0], PRES_LIN[1], 117, FEP + 0.2, 1.3);    // amostra (PTFE 1/16")
-  furos_passa(F_LIN);
+// régua das minis: barra na frente das 5 cabeças + 4 pernas até a parede (entre as minis), 4 M3
+module regua_minis() difference() {
+  union() {
+    caixa_xyz([RG[0], Y_RG, ZM - 4], [RG[1], Y_RG + 4, ZM + 4]);
+    for (f = F_MIN) caixa_xyz([f[1][0] - 4, Y_RG + 3.99, ZM - 4], [f[1][0] + 4, Y_PF, ZM + 4]);
+  }
+  furos_passa(F_MIN);
+  for (k = [0:4]) translate([XM[k], Y_RG + 0.6, ZM]) rotate([90, 0, 0]) linear_extrude(1) text(str(k + 1), size = 4, halign = "center", valign = "center");
 }
 
-// ======================= 4. CASCO (C6c, PETG osso + filete verde-água no AMS) =======================
-// Capa por cima de tudo: paredes de 2,5, cantos R14, chanfro de 4 no topo. Imprime de cabeça para baixo (topo na mesa):
-// a janela da frente é um U aberto para baixo, então não há ponte; o espessamento de baixo sobe a 45°.
+// ======================= 4. CASCO (C6c/C6d, PETG osso + filete verde-água no AMS) =======================
+// Capa justa por cima de tudo: paredes de 2,5, cantos R14, chanfro de 4 no topo. Imprime de cabeça para baixo (topo na
+// mesa): o visor da frente é um U aberto para baixo (sem ponte); o espessamento de baixo sobe a 45°. Preso à base por 4 M3
+// escareados por baixo, em ressaltos com rampa de 45°.
 module casco_solido() difference() {
   hull() {
     translate([0, 0, Z_C0]) linear_extrude(Z_C1 - Z_C0 - CHF) rr_casco(0);
@@ -366,29 +365,53 @@ module casco_borda() {   // espessamento (45° por dentro) + lábio que entra na
   }
   for (q = [[[LABIO[0], R_C], [LABIO[1], BD - R_C]], [[BW - LABIO[1], R_C], [BW - LABIO[0], BD - R_C]], [[R_C, BD - LABIO[1]], [BW - R_C, BD - LABIO[0]]]])
     translate([q[0][0], q[0][1], Z_C0 - LABIO[2]]) cube([q[1][0] - q[0][0], q[1][1] - q[0][1], LABIO[2] + 0.01]);
+  // ressaltos dos 4 M3 da base: cilindro até o piso da base, com rampa de 45° até a parede (imprime sem suporte)
+  for (f = F_CASCO) let(p = f[1], n = p[0] < W_C + 8 ? [-1, 0] : p[0] > BW - W_C - 8 ? [1, 0] : [0, 1]) {
+    translate([p[0], p[1], TB + 0.1]) cylinder(d = 9, h = Z_C0 + 6 - TB - 0.1);   // não encosta na borda da bandeja (folga 0,2)
+    hull() {
+      translate([p[0], p[1], Z_C0 + 6 - 0.1]) cylinder(d = 9, h = 0.1);
+      translate([p[0] + (n[0] < 0 ? -5 : n[0] > 0 ? 4.5 : -4.5), p[1] + (n[1] > 0 ? 4.5 : -4.5), Z_C0 + 6]) cube([n[0] != 0 ? 0.5 : 9, n[1] != 0 ? 0.5 : 9, 9]);   // lâmina dentro da parede
+    }
+  }
 }
 module casco() difference() {
   union() { casco_solido(); casco_borda(); }
-  // janela (U aberto para baixo, cantos de cima R8)
-  for (J = JANELAS) hull() {
-    translate([J[0], -1, Z_C0 - LABIO[2] - 1]) cube([J[1] - J[0], W_C + 3, 1]);
-    for (x = [J[0] + JAN_R, J[1] - JAN_R]) translate([x, -1, JAN_Z - JAN_R]) rotate([-90, 0, 0]) cylinder(r = JAN_R, h = W_C + 3);
+  hull() {   // visor (U aberto para baixo, cantos de cima R8)
+    translate([JANELA[0], -1, Z_C0 - LABIO[2] - 1]) cube([JANELA[1] - JANELA[0], W_C + 3, 1]);
+    for (x = [JANELA[0] + JAN_R, JANELA[1] - JAN_R]) translate([x, -1, JAN_Z - JAN_R]) rotate([-90, 0, 0]) cylinder(r = JAN_R, h = W_C + 3);
   }
-  // passagens das linhas que saem: descarte e amostra, à esquerda
-  for (q = [[105, 5.5], [117, 4.0]]) translate([-1, Y_L, q[0]]) rotate([0, 90, 0]) cylinder(d = q[1], h = ESP[1] + 2, $fn = 24);
-  // prensa-cabo do 24 V: rasgo em U aberto para baixo
-  hull() {
-    translate([BW - ESP[1] - 1, PRENSA_P[0], PRENSA_P[1]]) rotate([0, 90, 0]) cylinder(r = 10, h = ESP[1] + 2);
-    translate([BW - ESP[1] - 1, PRENSA_P[0] - 10, Z_C0 - LABIO[2] - 1]) cube([ESP[1] + 2, 20, 1]);
+  translate([-1, YH, 106]) rotate([0, 90, 0]) cylinder(d = 5.5, h = ESP[1] + 2, $fn = 24);                                   // descarte (sai à esquerda)
+  for (i = [0:1]) translate([BW - ESP[1] - 1, FRASCOS[i][1], Z_ENT[i]]) rotate([0, 90, 0]) cylinder(d = 5.5, h = ESP[1] + 2, $fn = 24);   // sucções dos frascos
+  hull() {   // amostra e RO entram por trás, no canto direito (U aberto para baixo)
+    translate([X_CAN - 4.5, BD - 12, Z_C0 - LABIO[2] - 1]) cube([BW + 1 - X_CAN + 4.5, 13, 1]);   // até a parede direita: sem lasca no canto
+    translate([X_CAN, BD - 12, Z_LN[4]]) rotate([-90, 0, 0]) cylinder(r = 4.5, h = 13);
+    translate([BW - 1, BD - 12, Z_LN[4]]) rotate([-90, 0, 0]) cylinder(r = 4.5, h = 13);
   }
-  furos_passa(F_CASCO);
-  translate([BW / 2, 0.6, 138.5]) rotate([90, 0, 0]) linear_extrude(1) text("AutoReefLab · C6", size = 4.5, halign = "center", valign = "center");
+  hull() {   // prensa-cabo do 24 V: furo em gota (ponta para baixo = para cima na impressão)
+    translate([PRENSA_P[0], BD - 4, PRENSA_P[1]]) rotate([-90, 0, 0]) cylinder(r = 9.6, h = 6);
+    translate([PRENSA_P[0], BD - 4, PRENSA_P[1] - 13.6]) rotate([-90, 0, 0]) cylinder(r = 0.1, h = 6);
+  }
+  furos_ins(F_CASCO);
+  translate([BW / 2, 0.6, 112.5]) rotate([90, 0, 0]) linear_extrude(1) text("AutoReefLab · C6", size = 4.5, halign = "center", valign = "center");
 }
 module faixa_luz() translate([0, 0, Z_LUZ[0]]) linear_extrude(Z_LUZ[1] - Z_LUZ[0]) difference() { offset(1) rr_casco(0); rr_casco(1.0); }
 module casco_osso() difference() { casco(); faixa_luz(); }
 module casco_luz() intersection() { casco(); faixa_luz(); }
 
+// ======================= 5. BERÇO DOS FRASCOS (PETG osso, de fora, à direita) =======================
+module suporte_frascos() difference() {
+  union() {
+    linear_extrude(ZFR + 4) rr2d(BERCO[0], BERCO[1], BERCO[2], BERCO[3], R_B);
+    for (f = FRASCOS) translate([f[0], f[1], ZFR + 4 - 0.01]) cylinder(d = dimf(f[2])[0] + 0.8 + 4.8, h = ANEL_H);
+    for (f = F_BERCO) translate([f[1][0], f[1][1], ZFR + 4 - 0.01]) cylinder(d = 9, h = 4.5);   // ressalto do inserto
+  }
+  for (f = FRASCOS) translate([f[0], f[1], ZFR + 4]) cylinder(d = dimf(f[2])[0] + 0.8, h = ANEL_H + 2);
+  for (y = ABAS_Y) translate([0, 0, -1]) linear_extrude(TB + 1.2) offset(0.3) aba2d(y);
+  furos_ins(F_BERCO);
+  for (f = FRASCOS) translate([BERCO[2] - 0.6, f[1], (ZFR + 4) / 2]) rotate([90, 0, 90]) linear_extrude(1) text(f[3] == "padrão NH4+" ? "NH4" : f[3], size = 3.2, halign = "center", valign = "center");
+}
 module acrilico() color(C_FUME) caixa_xyz(ACR[0], ACR[1]);
+
 
 // ======================= COMPRADAS =======================
 module cubeta() color("#dfeff7", 0.45) na_cam() translate([0, 0, FUNDO]) {
@@ -419,47 +442,51 @@ module placa_det(k) let(a = [90, 270][k]) na_cam() braco(a) translate([0, 0, HB]
   color("#555") translate([-FD / 2, -FD / 2, -OPT[2] - 0.01]) cube([FD, FD, 0.2]);   // fotodiodo 2,29 □ (face polida)
   color("#f2f2f2") translate([-JST[1] / 2, -JST[0] / 2, PLACA_DET[2]]) cube([JST[1], JST[0], JST[2]]);
 }
-module abracadeira(k) let(x = XM[k] - 4.25, z0 = ZM - MI_C[2] / 2, z1 = ZM + MI_C[2] / 2, yf = Y_MB - MI_C[1]) color("#f1efe6") {
-  caixa_xyz([x - 1.25, yf - 1, z0 - 1], [x + 1.25, yf, z1 + 1]);
-  caixa_xyz([x - 1.25, yf - 1, z1], [x + 1.25, Y_FI + 1, z1 + 1]);
-  caixa_xyz([x - 1.25, yf - 1, z0 - 1], [x + 1.25, Y_FI + 1, z0]);
-  caixa_xyz([x - 1.25, Y_FI, z0 - 1], [x + 1.25, Y_FI + 1, z1 + 1]);
-  caixa_xyz([x - 1.75, Y_FI + 1, ZM - 2.5], [x + 1.75, Y_FI + 4, ZM + 2.5]);   // cabeça da abraçadeira
+// mini DC: cópia do mini8() de monitor-diy/modulo_bombas.scad r17 (o original não muda), com os 2 fios saindo pela ponta
+// do motor (aqui o motor entra na caixa e os fios seguem para a placa de potência na tampa; no original eles saem de lado)
+module mini8_c6() {
+  MI_TUBO = 3;
+  color("#c9ccd0") translate([-MI_C[0]/2, -MI_C[1], -MI_C[2]/2]) difference() { cube(MI_C); translate([2, -1, 2]) cube([MI_C[0] - 4, MI_C[1] - 2, MI_C[2] - 4]); }
+  color("#b0a07a") translate([MI_C[0]/2, -MI_C[1]/2, 0]) rotate([0, 90, 0]) cylinder(d = MI_MD, h = MI_ML, $fn = 32);
+  color("#e7e7e7") translate([MI_C[0]/2 + MI_ML, -MI_C[1]/2, 0]) rotate([0, 90, 0]) cylinder(d = MI_MD - 2, h = 1.5, $fn = 24);
+  color("#f4f4f4") translate([0, -MI_C[1]/2, 0]) rotate([0, 90, 0]) cylinder(d = 8, h = MI_C[0] - 4.2, center = true, $fn = 6);
+  color("#f1f1f1", 0.9) translate([0, -MI_C[1]/2, -MI_C[2]/2 - MI_P]) cylinder(d = MI_TUBO, h = MI_C[2] + 2 * MI_P, $fn = 16);
+  for (i = [0:1]) color(["#c0392b", "#111"][i]) translate([MI_C[0]/2 + MI_ML + 1.5, -MI_C[1]/2 - 1 + 2 * i, -1]) rotate([0, 90, 0]) cylinder(d = 1.1, h = 6, $fn = 6);
 }
-module mini(k) translate([XM[k], Y_MB, ZM]) mini8();
-module frasco_c6(k) let(f = FRASCOS[k]) translate([f[0], f[1], TB]) frasco(f[2], f[4]);
-module pico_w() translate([PICO_C[0], Y_FI + W_COL, PICO_C[1]]) {
+module mini(k) translate([XM[k], YH, ZM]) rotate([0, 0, 90]) translate([0, MI_C[1] / 2, 0]) mini8_c6();   // girada: motor para dentro da caixa (+y)
+module frasco_c6(k) let(f = FRASCOS[k]) translate([f[0], f[1], ZFR + 4]) frasco(f[2], f[4]);
+module pico_w() translate([PICO_C[0], Y_PLACA, PICO_C[1]]) mirror([0, 1, 0]) rotate([0, -90, 0]) {   // em pé: x do Pico → z (antena em cima)
   color(C_PICO) difference() {
     translate([-PICO[0] / 2, 0, -PICO[1] / 2]) cube([PICO[0], PICO[2], PICO[1]]);
     for (sx = [-1, 1], sz = [-1, 1]) translate([sx * PICO_FUROS[0] / 2, -1, sz * PICO_FUROS[1] / 2]) rotate([-90, 0, 0]) cylinder(d = 2.1, h = 4, $fn = 16);
   }
   color("#222") translate([-3.5, PICO[2], -3.5]) cube([7, 1, 7]);
   color(C_INOX) translate([8, PICO[2], -5.5]) cube([9, 1.6, 11]);
-  color("#b9c2c8") translate([-PICO[0] / 2 - 1.3, PICO[2], -4]) cube([5.5, 2.6, 8]);           // micro USB do lado −x
-  color("#e6c86e") translate([PICO[0] / 2 - PICO_ANT[1], PICO[2], -PICO_ANT[0] / 2]) cube([PICO_ANT[1] - 3.2, 0.2, PICO_ANT[0]]);   // área livre da antena
+  color("#b9c2c8") translate([-PICO[0] / 2 - 1.3, PICO[2], -4]) cube([5.5, 2.6, 8]);           // micro USB (embaixo)
+  color("#e6c86e") translate([PICO[0] / 2 - PICO_ANT[1], PICO[2], -PICO_ANT[0] / 2]) cube([PICO_ANT[1] - 3.2, 0.2, PICO_ANT[0]]);   // área livre da antena (em cima)
 }
-module placa_a() translate([PLACA_A_C[0], Y_FI + W_COL, PLACA_A_C[1]]) {   // placa A PRÓPRIA: ADS1220 (TSSOP-16) + 2 fontes de corrente dos LEDs
+module placa_a() translate([PLACA_A_C[0], Y_PLACA, PLACA_A_C[1]]) mirror([0, 1, 0]) {   // placa A PRÓPRIA: ADS1220 (TSSOP-16) + 2 fontes de corrente dos LEDs
   color(C_PCB) difference() {
     translate([-PLACA_A[0] / 2, 0, -PLACA_A[1] / 2]) cube([PLACA_A[0], PLACA_A[2], PLACA_A[1]]);
     for (sx = [-1, 1], sz = [-1, 1]) translate([sx * PLACA_A_F[0] / 2, -1, sz * PLACA_A_F[1] / 2]) rotate([-90, 0, 0]) cylinder(d = 3.2, h = 4, $fn = 16);
   }
-  color("#222") translate([-2.5, PLACA_A[2], -2.2]) cube([5, 1.2, 4.4]);                     // ADS1220 TSSOP-16 (5 × 4,4)
-  color("#f2f2f2") for (i = [0:3]) translate([-19.8 + i * 10, PLACA_A[2], -PLACA_A[1] / 2 + 6]) cube([JST[0], JST[2], JST[1]]);   // 4 JST PH (LEDs e detectores)
+  color("#222") translate([-2.5, PLACA_A[2], -2.2]) cube([5, 1.2, 4.4]);
+  color("#f2f2f2") for (i = [0:3]) translate([-19.8 + i * 10, PLACA_A[2], -PLACA_A[1] / 2 + 6]) cube([JST[0], JST[2], JST[1]]);
 }
-module placa_potencia() translate([PERF_C[0], Y_FI + W_COL, PERF_C[1]]) {
+module placa_potencia() translate([PERF_C[0], Y_PLACA, PERF_C[1]]) mirror([0, 1, 0]) {
   color("#d9c27a") difference() {
     translate([-PERF[0] / 2, 0, -PERF[1] / 2]) cube([PERF[0], PERF[2], PERF[1]]);
     for (sx = [-1, 1], sz = [-1, 1]) translate([sx * PERF_F[0] / 2, -1, sz * PERF_F[1] / 2]) rotate([-90, 0, 0]) cylinder(d = 3.2, h = 4, $fn = 16);
   }
-  for (x = [-30, -16, -2]) color("#6a3d9a") translate([x, PERF[2] + 2.5, -DRV[1] / 2]) cube([DRV[0], DRV[2], DRV[1]]);       // 3 DRV8833 em barras de pino
-  color("#1d4fa0") translate([13, PERF[2] + 2.5, -REG5[1] / 2]) cube([REG5[0], REG5[2], REG5[1]]);                         // D24V10F5 (5 V)
-  color("#1d4fa0") translate([13, PERF[2] + 2.5, -20.5]) cube([REG3[1], REG3[2], REG3[0]]);                                // D24V5F3 (3,3 V: VM das minis)
-  color("#222") for (m = [[-30, DRV[1]], [-16, DRV[1]], [-2, DRV[1]], [13, REG5[1]]]) translate([m[0] + DRV[0] / 2 - 1.27, PERF[2], -m[1] / 2]) cube([2.54, 2.5, m[1]]);   // barras de pino
+  for (x = [-30, -16, -2]) color("#6a3d9a") translate([x, PERF[2] + 2.5, -DRV[1] / 2]) cube([DRV[0], DRV[2], DRV[1]]);
+  color("#1d4fa0") translate([13, PERF[2] + 2.5, -REG5[1] / 2]) cube([REG5[0], REG5[2], REG5[1]]);
+  color("#1d4fa0") translate([13, PERF[2] + 2.5, -16.5]) cube([REG3[1], REG3[2], REG3[0]]);
+  color("#222") for (m = [[-30, DRV[1]], [-16, DRV[1]], [-2, DRV[1]], [13, REG5[1]]]) translate([m[0] + DRV[0] / 2 - 1.27, PERF[2], -m[1] / 2]) cube([2.54, 2.5, m[1]]);
 }
-module prensa_m12() translate([CX[1], PRENSA_P[0], PRENSA_P[1]]) rotate([0, 90, 0]) color("#7d848a") difference() {
+module prensa_m12() translate([PRENSA_P[0], Y_CT + PAR, PRENSA_P[1]]) rotate([-90, 0, 0]) color("#7d848a") difference() {
   union() {
-    translate([0, 0, -PRENSA12[3]]) cylinder(d = PRENSA12[0], h = PRENSA12[3] + 0.01);        // rosca: atravessa a parede de 3 e sobra 5 dentro
-    translate([0, 0, -PAR - H_CONTRA]) rotate(30) hex(PRENSA12[4], H_CONTRA);                 // contraporca por dentro
+    translate([0, 0, -PRENSA12[3]]) cylinder(d = PRENSA12[0], h = PRENSA12[3] + 0.01);
+    translate([0, 0, -PAR - H_CONTRA]) rotate(30) hex(PRENSA12[4], H_CONTRA);
     hex(PRENSA12[1], 6);
     translate([0, 0, 6]) cylinder(d1 = PRENSA12[1] * 1.05, d2 = PRENSA12[1] * 0.55, h = PRENSA12[2] - PRENSA12[3] - 6);
   }
@@ -468,39 +495,43 @@ module prensa_m12() translate([CX[1], PRENSA_P[0], PRENSA_P[1]]) rotate([0, 90, 
 
 // ======================= MANGUEIRAS E CABOS =======================
 // Mangueiras de silicone 1,6 × 3,2; a amostra chega em PTFE 1/16" (Ø1,6); a cubeta tem tubo FEP (Ø1,6 ESTIMADO).
-// Fluxo: AMOSTRA, OPA e PADRÃO entram no coletor por 3 tês; o RO entra na PONTA do coletor (lava o coletor inteiro e a
-// cubeta); o coletor desce na entrada da cubeta (−x); o DESCARTE puxa da saída (+x) e joga fora da bancada.
-function mtop(k) = [XM[k], Y_TUBO, ZM + MI_C[2] / 2 + MI_P + UNIAO[1]];   // ponta de cima da união (saída)
-function mbot(k) = [XM[k], Y_TUBO, ZM - MI_C[2] / 2 - MI_P - UNIAO[1]];   // ponta de baixo da união (entrada)
+// AMOSTRA, OPA e PADRÃO entram no coletor por 3 tês; o RO (da linha do laboratório) entra na PONTA do coletor (lava o
+// coletor inteiro e a cubeta); o coletor desce na entrada da cubeta; o DESCARTE puxa da saída e sai pela esquerda. As
+// entradas (amostra e RO por trás, OPA e padrão pelos frascos à direita) descem no canal da direita e correm na frente
+// das minis, cada uma na sua trilha (y e z próprios), até subir na ponta de baixo da sua mini.
+function mtop(k) = [XM[k], Y_TUBO, ZM + MI_C[2] / 2 + MI_P + UNIAO[1]];
+function mbot(k) = [XM[k], Y_TUBO, ZM - MI_C[2] / 2 - MI_P - UNIAO[1]];
 Z_CUBTOPO = TB + FUNDO + CUB[1] + CUB_CON[1];
 CUB_IN = [CCX - CUB_CON[2], CCY]; CUB_OUT = [CCX + CUB_CON[2], CCY];
-Z_UNC = TB + TAMPA_TOPO + 6;      // união FEP → silicone acima da tampa
+Z_UNC = TB + TAMPA_TOPO + 6;
 function ramal(k) = [mtop(k), [XM[k], Y_L, Z_COL - TE_CORPO / 2 - TE_BARB[1]]];
-COLETOR = [mtop(4), [XM[4], Y_TUBO, Z_COL - 6], [XM[4] - 6, Y_L, Z_COL], [CCX + 4, Y_L, Z_COL], [CUB_IN[0], Y_L - 8, Z_COL], [CUB_IN[0], CUB_IN[1] + 8, Z_COL - 4],
-           [CUB_IN[0], CUB_IN[1], Z_COL - 14], [CUB_IN[0], CUB_IN[1], Z_UNC + UNIAO[1]]];
-DESC_IN = [[CUB_OUT[0], CUB_OUT[1], Z_UNC + UNIAO[1]], [CUB_OUT[0], CUB_OUT[1], 95], [16, 120, 95], [16, 132, 95], [16, 132, 42], [XM[0], Y_TUBO, 42], mbot(0)];
-DESC_OUT = [mtop(0), [XM[0], Y_TUBO, 100], [XM[0], Y_L, 105], [-40, Y_L, 105]];
-AMOSTRA = [[-40, Y_L, 117], [34, Y_L, 117], [56, 130, 117], [56, 130, 40], [XM[1], Y_TUBO, 40], mbot(1)];
-function suc(i) = let(f = FRASCOS[i], k = f[5], zt = TB + dimf(f[2])[1] + 12) [[f[0] - 4.5, f[1], zt + 1.7], [f[0] - 4.5, f[1], zt + 6], [XM[k] - 8, 126, zt + 6], [XM[k] - 8, 126, 40], [XM[k], Y_TUBO, 40], mbot(k)];
+COLETOR = [mtop(4), [XM[4], Y_TUBO, Z_COL - 6], [XM[4] - 6, Y_L, Z_COL], [CUB_IN[0] + 8, Y_L, Z_COL], [CUB_IN[0], Y_L, Z_COL - 8], [CUB_IN[0], Y_L, Z_UNC + UNIAO[1]]];
+DESC_IN = [[CUB_OUT[0], CUB_OUT[1], Z_UNC + UNIAO[1]], [CUB_OUT[0], CUB_OUT[1], 75], [XM[0] - 9, CCY, 75], [XM[0] - 9, YH, 75], [XM[0] - 9, YH, 31], [XM[0], YH, 31], mbot(0)];
+DESC_OUT = [mtop(0), [XM[0], YH, 106], [-30, YH, 106]];
+function trilha(k) = [[X_CAN, Y_LN[k], Z_LN[k]], [XM[k], Y_LN[k], Z_LN[k]], [XM[k], YH, Z_LN[k]], mbot(k)];
+AMOSTRA = concat([[X_CAN, BD + 30, Z_LN[1]]], trilha(1));
+RO_LINHA = concat([[X_CAN, BD + 30, Z_LN[4]]], trilha(4));
+function cap(i) = let(f = FRASCOS[i]) [f[0] - 4.5, f[1], ZFR + 4 + dimf(f[2])[1] + 12 + 1.7];
+SUC_OPA = concat([cap(0), cap(0) + [0, 0, 8], [BW + 8, FRASCOS[0][1], Z_ENT[0]], [X_CAN, FRASCOS[0][1], Z_ENT[0]]], trilha(2));
+SUC_NH4 = concat([cap(1), [cap(1)[0], FRASCOS[1][1], Z_ENT[1] - 6], [BW + 8, FRASCOS[1][1], Z_ENT[1]], [X_CAN, FRASCOS[1][1], Z_ENT[1]], [X_CAN, Y_LN[3], Z_ENT[1]]], trilha(3));
 FEP_IN = [[CUB_IN[0], CUB_IN[1], Z_CUBTOPO], [CUB_IN[0], CUB_IN[1], Z_UNC]];
 FEP_OUT = [[CUB_OUT[0], CUB_OUT[1], Z_CUBTOPO], [CUB_OUT[0], CUB_OUT[1], Z_UNC]];
-// cabos (Ø: 2 vias 2,5; 4 vias 3,5: ESTIMADO) — saem da tampa/cobertura, descem à base e entram na caixa pelos furos
-YC = Y_FI + 24;
-CABO_LED_AZ = [PB(180, HB + CAP[2], 0), PB(180, HB + CAP[2] + 6, 0), [CCX - HB - CAP[2] - 6, CCY, TB + 6], [14, 110, TB + 6], [CABO_X[0], 138, CABO_Z], [CABO_X[0], YC, CABO_Z], [CABO_X[0], YC, 60]];
-CABO_DET_OPA = [PB(90, HB + PLACA_DET[2] + COB[2], 0), PB(90, HB + PLACA_DET[2] + COB[2] + 6, 0), [CABO_X[2], 136, CABO_Z], [CABO_X[2], YC, CABO_Z], [CABO_X[2], YC, 60]];
-CABO_DET_CHL = [PB(270, HB + PLACA_DET[2] + COB[2], 0), PB(270, HB + PLACA_DET[2] + COB[2] + 6, 0), [CCX, CCY - HB - 18, TB + 4], [19, CCY - HB - 18, TB + 4], [19, 110, TB + 4], [CABO_X[1], 138, CABO_Z], [CABO_X[1], YC, CABO_Z], [CABO_X[1], YC, 60]];
-CABO_LED_UV = [PB(0, HB + CAP[2], 0), PB(0, HB + CAP[2] + 4, 0), [80, CCY, TB + 6], [80, 108, TB + 6], [CABO_X[3], 140, CABO_Z], [CABO_X[3], YC, CABO_Z], [CABO_X[3], YC, 60]];
-CABO_24V = [[CX[1] + 25, PRENSA_P[0], PRENSA_P[1]], [280, PRENSA_P[0], PRENSA_P[1]]];
-CABO_24V_DENTRO = [[CX[1] - PAR - 6, PRENSA_P[0], PRENSA_P[1]], [CX[1] - PAR - 12, PRENSA_P[0], PRENSA_P[1]], [CX[1] - PAR - 12, PRENSA_P[0], 60]];
+// cabos (Ø: 2 vias 2,5; 4 vias 3,5: ESTIMADO) — da tampa/cobertura até a parede esquerda da caixa
+XC_IN = CX[0] + PAR + 6;
+CABO_LED_AZ = [PB(180, HB + CAP[2], 0), PB(180, HB + CAP[2] + 8, 0), [CCX - HB - CAP[2] - 8, CABO_Y[0], CABO_ZS[0]], [XC_IN, CABO_Y[0], CABO_ZS[0]]];
+CABO_DET_OPA = [PB(90, HB + PLACA_DET[2] + COB[2], 0), PB(90, HB + PLACA_DET[2] + COB[2] + 6, 0), [XC_IN, CABO_Y[2], CABO_ZS[2]]];
+CABO_DET_CHL = [PB(270, HB + PLACA_DET[2] + COB[2], 0), [CCX, 7, TB + ZB], [CCX + 32, 7, TB + ZB], [CCX + 32, 7, CABO_ZS[1]], [CCX + 32, CABO_Y[1], CABO_ZS[1]], [XC_IN, CABO_Y[1], CABO_ZS[1]]];
+CABO_LED_UV = [PB(0, HB + CAP[2], 0), PB(0, HB + CAP[2] + 4, 0), [CCX + HB + CAP[2] + 4, CABO_Y[3], CABO_ZS[3]], [XC_IN, CABO_Y[3], CABO_ZS[3]]];
+CABO_24V = [[PRENSA_P[0], Y_CT + PAR + 25, PRENSA_P[1]], [PRENSA_P[0], BD + 40, PRENSA_P[1]]];
+CABO_24V_DENTRO = [[PRENSA_P[0], Y_CT - PAR - 6, PRENSA_P[1]], [PRENSA_P[0], Y_CT - 11, PRENSA_P[1]], [PRENSA_P[0], Y_CT - 11, 70]];
 function CABOS() = concat(
   [["coletor (RO → cubeta)", MANG, COLETOR, 0]],
   [for (k = [1:3]) [str("ramal ", NOME_MINI[k]), MANG, ramal(k), 0]],
-  [["descarte: cubeta → mini", MANG, DESC_IN, 0], ["descarte: mini → bombona", MANG, DESC_OUT, 0], ["amostra (PTFE 1/16 pol.)", FEP, AMOSTRA, 0]],
-  [for (i = [0:2]) [str("sucção ", FRASCOS[i][3]), MANG, suc(i), 0]],
+  [["descarte: cubeta → mini", MANG, DESC_IN, 0], ["descarte: mini → bombona", MANG, DESC_OUT, 0], ["amostra (PTFE 1/16 pol.)", FEP, AMOSTRA, 0], ["RO (linha do laboratório)", MANG, RO_LINHA, 0]],
+  [["sucção OPA", MANG, SUC_OPA, 0], ["sucção padrão NH4+", MANG, SUC_NH4, 0]],
   [["FEP entrada", FEP, FEP_IN, 0], ["FEP saída", FEP, FEP_OUT, 0]],
   [["cabo LED azul (2 vias)", 2.5, CABO_LED_AZ, 0], ["cabo detector OPA (4 vias)", 3.5, CABO_DET_OPA, 0], ["cabo detector clorofila (4 vias)", 3.5, CABO_DET_CHL, 0],
    ["cabo LED UV (2 vias)", 2.5, CABO_LED_UV, 0], ["cabo 24 V (fora)", 5, CABO_24V, 0], ["cabo 24 V (dentro)", 5, CABO_24V_DENTRO, 0]]);
-// tês, uniões (desenhados com as mangueiras)
 module conexoes() {
   color("#f4f4ee") for (x = TES) translate([x, Y_L, Z_COL]) {
     cube(TE_CORPO, center = true);
@@ -509,18 +540,18 @@ module conexoes() {
   color("#f4f4ee") for (k = [0:4]) { translate(mtop(k) - [0, 0, UNIAO[1]]) cylinder(d = UNIAO[0], h = UNIAO[1], $fn = 20); translate(mbot(k)) cylinder(d = UNIAO[0], h = UNIAO[1], $fn = 20); }
   color("#f4f4ee") for (c = [CUB_IN, CUB_OUT]) translate([c[0], c[1], Z_UNC]) cylinder(d = UNIAO[0], h = UNIAO[1], $fn = 20);
 }
-CORES_CABO = ["#f2f2f2", "#e8e8e0", "#d8d0a0", "#bfe3ea", "#9a9a9a", "#7a7a7a", "#e0e0ff", "#7a8a3e", "#2e86c1", "#bfe3ea", "#dddddd", "#dddddd", "#2f6ff0", "#333", "#333", "#7b4fd0", "#111", "#111"];
+CORES_CABO = ["#f2f2f2", "#e8e8e0", "#d8d0a0", "#bfe3ea", "#9a9a9a", "#7a7a7a", "#e0e0ff", "#bfe3ea", "#7a8a3e", "#2e86c1", "#dddddd", "#dddddd", "#2f6ff0", "#333", "#333", "#7b4fd0", "#111", "#111"];
 module cabos() { for (i = [0:len(CABOS()) - 1]) cabo(CABOS()[i][2], CABOS()[i][1], CORES_CABO[i]); conexoes(); }
 
 // ======================= LISTA DE PEÇAS, MONTADA, PEÇA =======================
 LISTA_PECAS = [
   ["base", 1, "impressa"], ["camara", 1, "impressa"], ["tampa_camara", 1, "impressa"], ["bucha_led", 2, "impressa"],
   ["espacador_opa", 1, "impressa"], ["espacador_chl", 1, "impressa"], ["tampa_led", 2, "impressa"], ["cobertura_det", 2, "impressa"],
-  ["caixa", 1, "impressa"], ["tampa_caixa", 1, "impressa"], ["presilha_coletor", 1, "impressa"], ["presilha_linhas", 1, "impressa"],
-  ["casco", 1, "impressa"], ["acrilico", 1, "comprada"],
+  ["caixa", 1, "impressa"], ["tampa_caixa", 1, "impressa"], ["presilha_coletor", 1, "impressa"], ["regua_minis", 1, "impressa"],
+  ["casco", 1, "impressa"], ["suporte_frascos", 1, "impressa"], ["acrilico", 1, "comprada"],
   ["cubeta", 1, "comprada"], ["rubi", 1, "comprada"], ["led_uv", 1, "comprada"], ["led_azul", 1, "comprada"],
   ["filtro_ex_uv", 1, "comprada"], ["filtro_ex_azul", 1, "comprada"], ["filtro_em_opa", 1, "comprada"], ["filtro_em_chl", 1, "comprada"],
-  ["placa_det", 2, "comprada"], ["mini", 5, "comprada"], ["abracadeira", 5, "comprada"], ["frasco", 3, "comprada"],
+  ["placa_det", 2, "comprada"], ["mini", 5, "comprada"], ["frasco", 2, "comprada"],
   ["pico_w", 1, "comprada"], ["placa_a", 1, "comprada"], ["placa_potencia", 1, "comprada"], ["prensa_m12", 1, "comprada"],
   ["cabos", 1, "cabo"]];
 module montada(n, k = 0) {
@@ -536,7 +567,8 @@ module montada(n, k = 0) {
   else if (n == "caixa") caixa();
   else if (n == "tampa_caixa") tampa_caixa();
   else if (n == "presilha_coletor") presilha_coletor();
-  else if (n == "presilha_linhas") presilha_linhas();
+  else if (n == "regua_minis") regua_minis();
+  else if (n == "suporte_frascos") suporte_frascos();
   else if (n == "casco") casco();
   else if (n == "acrilico") acrilico();
   else if (n == "cubeta") cubeta();
@@ -549,7 +581,6 @@ module montada(n, k = 0) {
   else if (n == "filtro_em_chl") filtro_em_chl();
   else if (n == "placa_det") placa_det(k);
   else if (n == "mini") mini(k);
-  else if (n == "abracadeira") abracadeira(k);
   else if (n == "frasco") frasco_c6(k);
   else if (n == "pico_w") pico_w();
   else if (n == "placa_a") placa_a();
@@ -568,9 +599,11 @@ module peca(n) {
   else if (n == "tampa_led") translate([0, 0, HB + CAP[2]]) rotate([0, 90, 0]) translate(-[CCX, CCY, TB + ZB]) montada(n, 0);                 // face de fora na mesa
   else if (n == "cobertura_det") translate([0, 0, HB + PLACA_DET[2] + COB[2]]) rotate([-90, 0, 0]) translate(-[CCX, CCY, TB + ZB]) montada(n, 0);   // topo na mesa
   else if (n == "caixa") translate([0, 0, -Y_PF]) rotate([90, 0, 0]) montada(n);                                       // frente na mesa
-  else if (n == "tampa_caixa") translate([0, 0, -Y_CT]) rotate([90, 0, 0]) montada(n);                                // C6c: face de dentro na mesa (ressaltos do casco para cima)
+  else if (n == "tampa_caixa") translate([0, 0, Y_CT + PAR]) rotate([-90, 0, 0]) montada(n);                         // face de fora na mesa (colunas das placas para cima)
   else if (n == "casco") translate([0, 0, Z_C1]) rotate([180, 0, 0]) montada(n);                                        // de cabeça para baixo (topo na mesa)
-  else if (n == "presilha_coletor" || n == "presilha_linhas") translate([0, 0, -(Y_PF - T_PRES)]) rotate([90, 0, 0]) montada(n);   // frente na mesa (entradas de pressão para baixo)
+  else if (n == "presilha_coletor") translate([0, 0, -(Y_PF - T_PRES)]) rotate([90, 0, 0]) montada(n);   // frente na mesa (entrada de pressão para baixo)
+  else if (n == "regua_minis") translate([0, 0, -Y_RG]) rotate([90, 0, 0]) montada(n);                  // frente na mesa (pernas para cima)
+  else if (n == "suporte_frascos") montada(n);
 }
 
 // ======================= CONJUNTO =======================
@@ -596,13 +629,16 @@ module c6_conjunto() {
   if (mostrar_casco) translate([0, -60 * EXP, 0]) acrilico();
   translate([0, 30 * EXP, 0]) {
     color(C_PRETO) caixa();
-    for (k = [0:4]) { translate([0, -30 * EXP, 0]) mini(k); abracadeira(k); }
-    if (mostrar_eletronica) translate([0, 40 * EXP, 0]) { pico_w(); placa_a(); placa_potencia(); }
-    prensa_m12();
-    if (mostrar_tampas) translate([0, 90 * EXP, 0]) color(C_TAMPA) tampa_caixa();
-    translate([0, -40 * EXP, 0]) { color(C_PRETO2) presilha_coletor(); color(C_PRETO2) presilha_linhas(); }
+    for (k = [0:4]) translate([0, -30 * EXP, 0]) mini(k);
+    translate([0, -55 * EXP, 0]) color(C_PRETO2) regua_minis();
+    translate([0, 70 * EXP, 0]) {   // a tampa leva a eletrônica e o prensa-cabo
+      if (mostrar_eletronica) { pico_w(); placa_a(); placa_potencia(); }
+      prensa_m12();
+      if (mostrar_tampas) color(C_TAMPA) tampa_caixa();
+    }
+    translate([0, -40 * EXP, 20 * EXP]) color(C_PRETO2) presilha_coletor();
   }
-  if (mostrar_frascos) translate([0, -20 * EXP, 70 * EXP]) for (k = [0:2]) frasco_c6(k);
+  translate([45 * EXP, 0, 0]) { color(C_CASCA) suporte_frascos(); if (mostrar_frascos) translate([0, 0, 70 * EXP]) for (k = [0:1]) frasco_c6(k); }
   if (mostrar_mangueiras && EXP == 0) cabos();
   if (mostrar_fixadores && EXP == 0) fixadores_vis();
 }
@@ -625,7 +661,7 @@ module c6_corte() {
 module c6_modelo() c6_conjunto();
 
 // ======================= CONFERÊNCIAS =======================
-ANT = [PICO_C[0] + PICO[0] / 2 - PICO_ANT[1] / 2, Y_FI + W_COL, PICO_C[1]];
+ANT = [PICO_C[0], Y_PLACA, PICO_C[1] + PICO[0] / 2 - PICO_ANT[1] / 2];   // Pico em pé: antena em cima
 DIST_ANT = min([for (f = METAL()) norm(f[1] - ANT)]);
 // óptica: [nome, ponto de emissão (centro da ponta do LED), eixo para a cubeta, raio] e [nome, centro do fotodiodo, eixo]
 OPTICA_LED = [for (k = [0:1]) let(a = [0, 180][k], L = [LED_UV, LED_AZ][k]) [["LED UV", "LED azul"][k], PB(a, HB - 0.05 - LED_ABA - L[0], 0), DENTRO(a), 2.0]];

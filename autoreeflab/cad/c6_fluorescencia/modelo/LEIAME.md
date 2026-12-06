@@ -295,23 +295,48 @@ O `validar_juntas.py` exige que só estes movimentos fiquem livres:
 
 Não comprei nem instalei nada, e não fiz push.
 
-## C6c · casco na linguagem da torre (06/12/2026)
-O pedido do usuário foi "algo mais bonito assim como a torre" e, depois, "o máximo de compacta possível". O miolo
-(câmara, minis, caixa da eletrônica, mangueiras) ficou igual e o casco veio por cima. As regras de forma e as
-referências do Mobbin estão em [`_controle/DESENHO_EQUIPAMENTOS.md`](../../../_controle/DESENHO_EQUIPAMENTOS.md).
+## C6d · fechado e compacto como a torre (06/12/2026)
+**Pedidos do usuário:** "algo mais bonito assim como a torre"; "a ideia é que seja ao máximo de compacta possível"; e,
+por fim, "deveria ser igual a torre, tudo dentro e fechado e compacto e as garrafas de fora, antes de propor entenda o q
+vai fazer e os PQs". As regras de forma estão em [`_controle/DESENHO_EQUIPAMENTOS.md`](../../../_controle/DESENHO_EQUIPAMENTOS.md).
 
-| Peça | Medidas (mm) | O que mudou |
-|---|---|---|
-| `casco` (nova, PETG osso + filete verde-água no AMS) | 232 × 200 × 136, de cabeça para baixo | Capa com cantos R14 e chanfro de 4 no topo; frente com o **visor** da câmara (acrílico fumê por dentro) e o **nicho** dos frascos, os dois em U aberto para baixo (sem ponte); lábio de 2,1 que centra na bandeja; 2 M3 de cabeça panela atrás; passagens do descarte e da amostra à esquerda e rasgo do prensa-cabo à direita |
-| `base` (agora grafite) | 232 × 200 × 14 | Cantos R14; anéis dos frascos de 6 (eram 10); borda baixa (6) na boca do nicho, para o frasco sair pela frente |
-| `tampa_caixa` | 220 × 120 × 7 | 2 ressaltos com inserto para o casco; imprime com a face de dentro na mesa |
-| `acrilico` (comprado) | 62 × 130 × 2 | Acrílico fumê, colado com silicone neutro |
+**O que a torre faz e por quê (base da decisão):**
+- O mecanismo fica todo dentro e fechado, com o trecho bomba → câmara curto.
+- Ficam de fora só os frascos que não duram 30 dias dentro: o HCl (~160 mL/mês) e o Tris (~40 mL/mês) foram para 1 L
+  externos (`docs/10_consumo_autonomia.md`).
+- O RO e o descarte chegam por linha.
 
-- **Frascos:** sobem 6,5 e saem pela frente do nicho, sem tirar o casco (o `validar_juntas` testa esse caminho).
-- **Primeira tentativa (descartada):** com os frascos num berço do lado de fora, a frente ficou vazia e o conjunto tinha
-  292 mm de largura. Com os frascos dentro, ficou em 232 × 200 × 146.
-- **Verificação (06/12):** `validar_juntas` TUDO PRESO (41 parafusos); `folga_cabos` FOLGA OK; `acesso_chave` TODOS
-  ALCANÇÁVEIS; `imprimibilidade` IMPRIME SEM SUPORTE (1 aviso, de 1 mm, num furo de mangueira); `optica.py` ÓPTICA OK;
-  `exportar.sh` 16 peças, ~732 g de PETG, todas na A1.
-- **Pendente:** os `.sc` do SolidCraft da base e da tampa da caixa são da versão anterior, e o casco ainda não tem `.sc`.
-  Também precisam ser refeitos o vídeo de giro, o 3D do site, o desenho técnico e o "Como montar".
+**Na C6:**
+- **RO:** cada teste gasta ~8 mL (enxágues de 2 mL e o branco, pelo `config_fluorimetro.py`; ESTIMADO). Com um teste
+  por dia, são ~250 mL/mês, e o frasco de 60 mL não durava 8 dias. Agora o RO **vem da linha do laboratório**, como na
+  torre.
+- **OPA (60 mL) e padrão de amônio (30 mL):** frascos num **berço de fora**, à direita. O volume de OPA por teste ainda
+  é ESTIMADO.
+- **Dentro, fechado:** a câmara (sem mudança), as 5 minis, a placa A, a placa de potência e o Pico W.
+
+**O que mudou no miolo (e por quê):**
+| Peça | Antes | Agora | Por quê |
+|---|---|---|---|
+| Minis | Deitadas em fila, motor de lado, a 40 mm (fila de 200) | **Giradas 90°**: cabeça na frente do painel, motor dentro da caixa, a 22 mm (fila de ~100) | A fila definia a largura |
+| Fixação das minis | Abraçadeiras | **`regua_minis`**: barra impressa na frente das cabeças, com 4 M3 entre as minis | A abraçadeira atravessaria o motor |
+| Eletrônica | Na parede da frente, por dentro | Na **tampa de trás** (`tampa_caixa` com as colunas), com o Pico W em pé e a antena para cima | O motor ocupa a frente da caixa |
+| Câmara | Na frente da bandeja | À esquerda da caixa, com a cubeta alinhada ao coletor | Mangueiras curtas e retas |
+| Linhas que chegam | — | Amostra e RO entram por trás, no canto direito; OPA e padrão vêm do berço. Todas descem no canal da direita e correm na frente das minis, cada uma na sua trilha (y e z próprios) | Nenhuma se cruza |
+| Prensa-cabo | Parede direita da caixa | Na tampa, saindo por trás | O canal da direita ficou livre |
+| Casco | 232 × 200 × 146 | **203 × 108,5 × 120** (~2,6 L contra ~6,8 L), preso por 4 M3 por baixo da base | Justo no miolo |
+
+**Peças:** 17 peças, ~460 g de PETG, todas cabem na A1. Saíram `presilha_linhas` e as 5 abraçadeiras; entraram
+`regua_minis`, `casco` e `suporte_frascos`; o acrílico é comprado.
+
+- **Verificação (06/12):**
+  - `validar_juntas`: TUDO PRESO, 43 parafusos; o autoteste acusa os 13 grupos.
+  - `folga_cabos`: FOLGA OK.
+  - `acesso_chave`: TODOS ALCANÇÁVEIS. As 2 colunas de baixo da tampa subiram (z 40 e 22), porque a chave batia na
+    borda da bandeja.
+  - `imprimibilidade`: IMPRIME SEM SUPORTE (5 avisos curtos).
+  - `optica.py`: ÓPTICA OK.
+- **Mini:** o `mini8()` do monitor-diy desenha os 2 fios saindo de lado, e eles batiam na mini vizinha. Aqui há uma
+  cópia (`mini8_c6()`) com os fios saindo pela ponta do motor; o original não mudou.
+- **Pendente:** os `.sc` do SolidCraft (base, caixa, tampa, casco, régua e berço), o vídeo de giro, o 3D do site, o
+  "Como montar" e o desenho técnico. A pinagem das minis no firmware não muda (canais 1–5 na mesma ordem); o canal 5 (RO)
+  passa a puxar da linha.
