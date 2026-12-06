@@ -1,0 +1,288 @@
+// c8.scad — AutoReefLab · C8 Central local · MODELO DETALHADO (rodada V8, T167, 06/12/2026)
+// Substitui o rascunho ../central.scad (cópia em ../_antes/central.antes_T167.scad).
+//
+// O QUE É (V8 decidida no T161): Raspberry Pi 5 + M.2 HAT+ + SSD, que também é o PONTO DE ACESSO Wi-Fi dos instrumentos
+// (hotspot; Wi-Fi 802.11ac de banda dupla). Fonte com UPS Mean Well DRC-180B (27,6 V, regulada para 27,3 V: flutuação da
+// Yuasa) com 2 baterias Yuasa NP7-12 em série; DC-DC DDR-30G-5 (Pi) e DDR-30G-12 (torre); relé Finder 38.51 (24 V DC) do
+// laço de segurança (emergência e vazamento, normalmente fechado: corta o trilho de 24 V dos atuadores); bornes WAGO
+// 2002-1201. SAEM do rascunho: hub USB, 2 isoladores ADuM3160 e o RS-485 (tudo por Wi-Fi).
+//
+// SISTEMA DE COORDENADAS: x ao longo dos trilhos (da esquerda da placa de montagem), y para fora da placa (a face da
+// frente da placa em y = 0), z para cima (a borda de baixo da placa em z = 0, no piso do gabinete).
+//
+// CONVENÇÕES (as da torre e da C4/C6/C7):
+//   LISTA_PECAS = [nome, cópias, "impressa" | "comprada" | "ambiente" | "cabo"]
+//   montada(n, k) = cópia k no lugar;  peca(n) = na orientação de impressão (sem suporte)
+//   FIXADORES() = [grupo, p, d, Lp, cabeça "esc"|"pan", fim "ins"|"porca", tamanho "M2"|"M2.5"|"M3"]
+// FONTES (datasheets em ../datasheets/): DRC-180-SPEC p. 2/5; DDR-30-SPEC p. 2/4; Raspberry Pi 5 e M.2 HAT+ product
+// briefs p. 3–4; Finder série 38 p. 1/13; Yuasa NP7-12 (ficha 26/02/2019); WAGO 2002-1201 (05.12.2018) p. 1–2.
+// ESTIMADO: placa de montagem (PP 6 mm, 560 × 700) e as alturas dos trilhos; a altura dos componentes da Pi 5 acima
+// da placa (o product brief não traz) fica dentro da folga de 16 mm do espaçador do HAT+.
+
+$fn = 48;
+vista = "montada";            // "montada" | "explodida" | "corte"
+PECA = "";                     // "" = conjunto; nome de LISTA_PECAS = peça; "LISTA" = só os echos para os verificadores
+MONTADA = false; INST = 0; MARCO = false;
+mostrar_fixadores = true; mostrar_tampa = true;
+
+// ======================= CORES E AUXILIARES =======================
+C_OSSO = "#dcd6c8"; C_GRAFITE = "#2b2f2e"; C_PRETO = "#1c1d1f"; C_INOX = "#c0c6cc"; C_LATAO = "#c9a227";
+C_NYLON = "#ece6d6"; C_ALU = "#b9bfc4"; C_PCB = "#2b6b3a"; C_DET = "#5b4bb7"; C_PP = "#e9e6dc"; C_MW = "#c9ced3";
+C_FINDER = "#2f6fae"; C_WAGO = "#9aa0a6"; C_BAT = "#e6e6e0";
+function d_ins(t) = t == "M2" ? 3.2 : 4.0;
+function l_ins(t) = t == "M2" ? 4.0 : 5.7;
+function d_passa(t) = t == "M2" ? 2.4 : t == "M2.5" ? 2.9 : 3.4;
+module eixo(d) rotate([0, acos(d[2] / norm(d)), atan2(d[1], d[0])]) children();
+
+// ======================= MEDIDAS (datasheets) =======================
+PLACA = [560, 700, 6];                        // placa de montagem de PP (ESTIMADO)
+TR_L = 520; TR_X0 = 20; TR_H = 35; TR_P = 7.5;  // trilho TS35 × 7,5 (EN 60715)
+Z_T1 = 200; Z_T2 = 470;                       // eixo do trilho de potência e do de sinais (ESTIMADO)
+DRC = [63, 125.2, 115];                       // DRC-180B: L × A × P (DRC-180-SPEC p. 2, 5)
+DDR = [35, 90, 54.5];                         // DDR-30G: L × A × P sem o clipe (DDR-30-SPEC p. 2, 4)
+REL = [6.2, 87.8, 72.1];                      // Finder 38.51 borne de parafuso (série 38 p. 13)
+WAGO = [5.2, 48.5, 32.9];                     // WAGO 2002-1201: largura, profundidade no trilho, altura acima do trilho
+N_WAGO = 16;
+SSR = [6.2, 87.8, 72.1];                       // Finder 38.81 (relé de estado sólido 24 V DC → saída 6 A / 24 V DC; série 38 p. 2, 10, 13)
+N_SSR = 3;                                    // AC OK, Bat. Low (contatos TB3 da DRC) e estado do relé de segurança
+BAT = [151, 65, 97.5];                        // Yuasa NP7-12 com os bornes
+PI = [85, 56, 1.6]; PI_FURO = [3.5, 3.5, 58, 49];   // Raspberry Pi 5: placa e furos (product brief p. 3)
+HAT = [65, 56.5, 1.6]; ESPAC = 16;            // M.2 HAT+: placa e espaçador (product brief p. 3–4)
+
+// ======================= TRILHO DE POTÊNCIA: posições em x =======================
+GAP = 5;
+X_DRC = TR_X0 + 15;
+X_DDR5 = X_DRC + DRC[0] + GAP;
+X_DDR12 = X_DDR5 + DDR[0] + GAP;
+X_REL = X_DDR12 + DDR[0] + GAP;
+X_SSR = X_REL + REL[0] + GAP;
+function xssr(k) = X_SSR + k * (SSR[0] + 0.2);
+X_WAGO = xssr(N_SSR - 1) + SSR[0] + GAP;
+X_FIM1 = X_WAGO + N_WAGO * WAGO[0];
+assert(X_FIM1 < TR_X0 + TR_L, "o trilho de potência não comporta os módulos");
+
+// ======================= CAIXA DA PI (impressa) =======================
+T = 2.5;                                      // paredes
+CAV = [89, 76, 44];                           // cavidade: x × z × profundidade y (coluna 6 + Pi 1,6 + 16 + HAT 1,6 + 18 do conector do GPIO
+                                              // acima do HAT+: Dupont ~14, ESTIMADO; T171: com 32 o conector não cabia)
+CX = [CAV[0] + T, CAV[2] + T, CAV[1] + 2 * T];   // externo: x (ponta das portas aberta), y (frente aberta), z
+COL_H = 6; COL_D = 7;                         // colunas da Pi (6: o inserto M2,5 de 5,7 não chega à face de trás)
+PI_X0 = T + 2; PI_Z0 = T + (CAV[1] - PI[1]) / 2; // canto da placa da Pi dentro da caixa
+Y_PI = T + COL_H;                             // face de trás da placa da Pi
+Y_HAT_TOPO = Y_PI + PI[2] + ESPAC + HAT[2];   // face de cima do HAT+
+T_TAMPA = 3;
+TAMPA_X = [30, 70]; TAMPA_Z = [T + 4, CX[2] - T - 4];   // 4 ressaltos da tampa (acima e abaixo da placa da Pi)
+X_PI = 300;                                   // canto esquerdo da caixa no trilho de sinais
+Y_CAIXA = TR_P;                               // a costa da caixa encosta na frente do trilho
+Z_CAIXA = Z_T2 - CX[2] / 2;
+
+// furos da Pi no quadro da caixa
+PI_FUROS = [for (i = [0, 1], j = [0, 1]) [PI_X0 + PI_FURO[0] + i * PI_FURO[2], PI_Z0 + PI_FURO[1] + j * PI_FURO[3]]];
+
+// ======================= FIXADORES =======================
+// Pi 5 + HAT+: 4 M2,5 do kit do HAT+ (espaçador de 16 mm), da face de cima do HAT+ até o inserto na coluna da caixa
+F_PI = [for (f = PI_FUROS) ["pi-caixa (inox M2.5)", [X_PI + f[0], Y_CAIXA + Y_HAT_TOPO, Z_CAIXA + f[1]], [0, -1, 0], Y_HAT_TOPO - Y_PI, "pan", "ins", "M2.5"]];
+// tampa: 4 M3 escareados nos ressaltos
+F_TAMPA = [for (x = TAMPA_X, z = TAMPA_Z) ["tampa-caixa (inox M3)", [X_PI + x, Y_CAIXA + CX[1] + T_TAMPA, Z_CAIXA + z], [0, -1, 0], T_TAMPA, "esc", "ins", "M3"]];
+// trilhos na placa de montagem: M3 a cada 100 mm, porca de nylon por trás da placa (os furos do trilho são de 5,2)
+F_TRILHO = [for (z = [Z_T1, Z_T2], x = [TR_X0 + 10 : 100 : TR_X0 + TR_L - 10]) ["trilho-placa (inox M3)", [x, 1, z], [0, -1, 0], 1, "pan", "ins", "M3"]];   // porca rebite M3 cravada na placa de PP (rosca na placa; não precisa de acesso por trás)
+function FIXADORES() = concat(F_PI, F_TAMPA, F_TRILHO);
+
+// ======================= PEÇAS COMPRADAS =======================
+module placa() color(C_PP) difference() { translate([0, -PLACA[2], 0]) cube([PLACA[0], PLACA[2], PLACA[1]]);
+  for (f = F_TRILHO) translate(f[1] + [0, -f[3] + 0.3, 0]) rotate([90, 0, 0]) cylinder(d = d_ins("M3"), h = l_ins("M3") + 0.6, $fn = 20); }   // furos das porcas rebite
+module trilho(zc) color(C_ALU) translate([TR_X0, 0, zc - TR_H / 2]) difference() {
+  union() { translate([0, 0, 4]) cube([TR_L, 1, 27]); translate([0, 0, 4]) cube([TR_L, TR_P, 1]); translate([0, 0, 30]) cube([TR_L, TR_P, 1]);
+            translate([0, TR_P - 1, 0]) cube([TR_L, 1, 5]); translate([0, TR_P - 1, 30]) cube([TR_L, 1, 5]); }
+  for (x = [10 : 100 : TR_L - 10]) translate([x, -1, TR_H / 2]) rotate([-90, 0, 0]) cylinder(d = 5.2, h = 3, $fn = 20);
+}
+module modulo(x, d, c, rotulo = "") color(c) translate([x, TR_P, Z_T1 - d[1] / 2]) cube([d[0], d[2], d[1]]);
+module drc() modulo(X_DRC, DRC, C_MW);
+module ddr(k) modulo(k == 0 ? X_DDR5 : X_DDR12, DDR, C_PRETO);
+module rele() color(C_FINDER) translate([X_REL, TR_P, Z_T1 - REL[1] / 2]) cube([REL[0], REL[2] - 3.5, REL[1]]);   // 72,1 contam os 3,5 que entram no perfil do trilho
+module ssr(k) color("#3b6fb6") translate([xssr(k), TR_P, Z_T1 - SSR[1] / 2]) cube([SSR[0], SSR[2] - 3.5, SSR[1]]);
+module wago(k) color(k % 3 == 2 ? "#3b6fb6" : C_WAGO) translate([X_WAGO + k * WAGO[0], TR_P, Z_T1 - WAGO[1] / 2]) cube([WAGO[0] - 0.05, WAGO[2], WAGO[1]]);
+module bateria(k) color(C_BAT) translate([TR_X0 + 300 + k * (BAT[0] + 10), 12, 0]) cube(BAT);   // à direita das descidas dos bornes
+module pi5() translate([X_PI, Y_CAIXA, Z_CAIXA]) {
+  color(C_PCB) translate([PI_X0, Y_PI, PI_Z0]) difference() { cube([PI[0], PI[2], PI[1]]); for (f = PI_FUROS) translate([f[0] - PI_X0, -1, f[1] - PI_Z0]) rotate([-90, 0, 0]) cylinder(d = 2.7, h = 4); }
+  // portas USB e Ethernet na ponta de x = 85 (envelope: 17 de altura acima da placa, sai 3 mm da borda; product brief p. 3)
+  color(C_INOX) translate([PI_X0 + 85 - 21 + 3, Y_PI + PI[2], PI_Z0 + 2]) cube([21, 13.5, 52]);
+}
+module hat() color(C_PCB) difference() { translate([X_PI + PI_X0, Y_CAIXA + Y_PI + PI[2] + ESPAC, Z_CAIXA + PI_Z0]) cube([HAT[0], HAT[2], HAT[1]]);
+  for (f = PI_FUROS) translate([X_PI + f[0], Y_CAIXA + Y_PI + PI[2] + ESPAC - 1, Z_CAIXA + f[1]]) rotate([-90, 0, 0]) cylinder(d = 2.7, h = 4); }
+module espacador(k) let(f = PI_FUROS[k]) color(C_LATAO) translate([X_PI + f[0], Y_CAIXA + Y_PI + PI[2], Z_CAIXA + f[1]]) rotate([-90, 0, 0]) difference() { cylinder(d = 5, h = ESPAC, $fn = 6); translate([0, 0, -1]) cylinder(d = 2.7, h = ESPAC + 2, $fn = 16); }
+module espacadores() for (k = [0 : 3]) espacador(k);
+
+// ======================= PEÇAS IMPRESSAS =======================
+// caixa da Pi, no quadro local (x 0…CX[0], y 0…CX[1], z 0…CX[2]); frente (y = CX[1]) e ponta das portas (x = CX[0]) abertas
+module clipe_din() {   // perfil no plano yz, extrudado em x: gancho de cima fixo e trava de baixo flexível (prisma: imprime em pé)
+  zc = CX[2] / 2;
+  rotate([90, 0, 90]) linear_extrude(CX[0] - 0.01) {
+    // gancho de cima: desce atrás da aba do trilho (aba em z = +13,5…+17,5, y = TR_P−1…TR_P no quadro global)
+    translate([-2.6, zc + 17.6]) square([3.1, 3]);              // entra 0,5 na costa da caixa (fundido, não só encostado)
+    translate([-2.6, zc + 13.8]) square([1.4, 3.9]);
+    // trava de baixo: braço de 1,4 mm que flexiona, com dente atrás da aba de baixo (espelho do gancho de cima)
+    translate([-2.6, zc - 32]) square([3.1, 2]);
+    translate([-2.6, zc - 32]) square([1.4, 14.4]);
+    translate([-2.6, zc - 17.7]) square([1.4, 3.9]);
+  }
+}
+module caixa_pi() translate([X_PI, Y_CAIXA, Z_CAIXA]) color(C_OSSO) difference() {
+  union() {
+    difference() { cube(CX); translate([T, T, T]) cube([CX[0], CX[1], CAV[1]]); }
+    // colunas da Pi com o lado de baixo (x menor, para baixo na impressão) em cone de 45° até a parede de trás
+    for (f = PI_FUROS) hull() {   // cilindro + ponto na parede de trás: todo o lado de baixo (x menor) fica a ≤ 45°
+      translate([f[0], T - 0.01, f[1]]) rotate([-90, 0, 0]) cylinder(d = COL_D, h = COL_H + 0.01);
+      translate([max(f[0] - COL_D / 2 - COL_H, T), T - 0.01, f[1] - 0.005]) cube(0.01); }
+    // ressaltos da tampa encostados na parede de cima/baixo, com chanfro de 45° por baixo (x menor) até a parede
+    for (x = TAMPA_X, z = TAMPA_Z) let(zp = z < CX[2] / 2 ? T : CX[2] - T, sz = z < CX[2] / 2 ? 1 : -1)
+      hull() { translate([x - 4, T - 0.01, z - 4]) cube([8, CX[1] - T + 0.01, 8]); translate([x - 10, T - 0.01, zp - (sz < 0 ? 2 : 0)]) cube([0.01, CX[1] - T + 0.01, 2]); }   // faixa de 2 junto à parede: o chanfro não afina
+    clipe_din();
+  }
+  for (f = PI_FUROS) translate([f[0], Y_PI - l_ins("M2.5") - 0.3, f[1]]) rotate([-90, 0, 0]) cylinder(d = d_ins("M2.5"), h = l_ins("M2.5") + 0.6, $fn = 20);
+  for (x = TAMPA_X, z = TAMPA_Z) translate([x, CX[1] - l_ins("M3") - 0.3, z]) rotate([-90, 0, 0]) cylinder(d = d_ins("M3"), h = l_ins("M3") + 1, $fn = 20);
+  // ventilação: 6 rasgos de 3 × 20 em cima e embaixo (o ar entra por baixo e sai por cima)
+  // (correm ao longo de x, que fica em pé na impressão: o topo de cada rasgo é uma ponte de 3 mm)
+  for (j = [0 : 2]) { translate([30, T + 5 + j * 8, CX[2] - T - 1]) cube([45, 3, T + 2]);   // em cima
+    translate([38, T + 5 + j * 8, -1]) cube([18, 3, T + 1.01]); }                            // embaixo: entre os 2 ressaltos e depois do telhado da USB-C
+  // USB-C da alimentação sai pela parede de baixo (11,2 da borda da Pi; product brief p. 3)
+  hull() { translate([PI_X0 + 11.2 - 7, Y_PI - 1, -1]) cube([14, 14, T + 1.01]); translate([PI_X0 + 11.2 + 7 + 8, Y_PI + 6, -1]) cube([0.01, 0.01, T + 1.01]); }   // só a USB-C (a central não usa HDMI); não entra na cavidade   // telhado de 41° da vertical (em pé na impressão; a 45° exatos o fatiamento deixava ilhas)
+}
+module tampa_pi() translate([X_PI, Y_CAIXA + CX[1], Z_CAIXA]) color(C_OSSO) difference() {
+  cube([CX[0], T_TAMPA, CX[2]]);
+  for (x = TAMPA_X, z = TAMPA_Z) translate([x, -1, z]) rotate([-90, 0, 0]) { cylinder(d = d_passa("M3"), h = T_TAMPA + 2); translate([0, 0, 1 + T_TAMPA - 1.75]) cylinder(d1 = 3.4, d2 = 6.9 + 0.01, h = 1.76); }
+  for (i = [0 : 5]) translate([22 + i * 8.5, -1, 20]) cube([3, T_TAMPA + 2, CX[2] - 40]);   // rasgos de ar na frente
+}
+
+module fixadores_vis() for (f = FIXADORES()) let(m = f[6]) color(f[5] == "porca" ? C_INOX : C_INOX) translate(f[1]) eixo(f[2]) {
+  if (f[4] == "esc") cylinder(d1 = 6.6, d2 = 3, h = 1.7, $fn = 16); else translate([0, 0, -2]) cylinder(d = m == "M3" ? 5.6 : 4.5, h = 2, $fn = 16);
+  cylinder(d = d_passa(m) - 0.5, h = f[3] + 3, $fn = 12);
+}
+
+
+// ======================= CABOS (hull de 2 esferas por trecho; CABOS() vai para o folga_cabos.py) =======================
+// Bornes nos datasheets: DRC-180 TB1 (FG, N, L) embaixo, TB2 (+V, −V, Bat+, Bat−) e TB3 (alarmes) em cima (p. 5);
+// DDR-30 saída (1, 2) em cima e entrada (3, 4) embaixo (p. 4); Finder 38.51 contatos (11, 12, 14) em cima e bobina (A1, A2)
+// embaixo (p. 1); WAGO 2002 entrada em cima e embaixo, pela frente. Diâmetros por fora (ESTIMADO): 1,5 mm² Ø3,0;
+// 0,75 mm² Ø2,4; cabo de rede 3 × 1,5 mm² Ø7; USB-C Ø4.
+Y_DRC_B = TR_P + DRC[2] - 20; Y_DDR_B = TR_P + DDR[2] - 10; Y_W = TR_P + WAGO[2] - 8;
+ZT_DRC = Z_T1 + DRC[1] / 2; ZB_DRC = Z_T1 - DRC[1] / 2; ZT_DDR = Z_T1 + DDR[1] / 2; ZB_DDR = Z_T1 - DDR[1] / 2;
+ZT_W = Z_T1 + WAGO[1] / 2; ZB_W = Z_T1 - WAGO[1] / 2; ZB_REL = Z_T1 - REL[1] / 2;
+function xw(k) = X_WAGO + (k + 0.5) * WAGO[0];
+function xs(x, k) = x + 12 + 9 * k;          // borne k na face de cima/baixo de um módulo DDR (35 de largura)
+BAT_T = [for (k = [0, 1]) [TR_X0 + 300 + k * (BAT[0] + 10) + 12, 12 + BAT[1] / 2, BAT[2]]];   // bornes da bateria (Faston em cima, na ponta)
+CAB_REDE = [[X_DRC + 31, Y_DRC_B, ZB_DRC - 3.8], [X_DRC + 31, Y_DRC_B, 40], [X_DRC + 31, 40, 4]];
+// em cima: cada fio sobe até um nível só dele, corre em x na pista y da origem e desce no borne (destinos ordenados para
+// nenhuma horizontal cruzar a descida de outro fio); embaixo: cada fio desce a um nível só dele, passa para uma pista y
+// só dele (à frente de tudo) e corre em x até o destino
+function cima(x0, y0, z0, xd, zn) = [[x0, y0, z0 + 1.8], [x0, y0, zn], [xd, y0, zn], [xd, Y_W, zn], [xd, Y_W, ZT_W + 1.8]];
+CAB_24P = cima(X_DRC + 40, Y_DRC_B, ZT_DRC, xw(1), ZT_DRC + 37);
+CAB_24N = cima(X_DRC + 46, Y_DRC_B - 8, ZT_DRC, xw(0), ZT_DRC + 29);
+CAB_BATP = [[X_DRC + 52, Y_DRC_B, ZT_DRC + 1.8], [X_DRC + 52, Y_DRC_B, ZT_DRC + 8], [X_DRC + 52, Y_DRC_B + 35, ZT_DRC + 8], [X_DRC + 52, Y_DRC_B + 35, BAT[2] + 20],
+            [BAT_T[1][0], Y_DRC_B + 35, BAT[2] + 20], [BAT_T[1][0], BAT_T[1][1], BAT[2] + 20], [BAT_T[1][0], BAT_T[1][1], BAT[2] + 1.8]];
+CAB_BATN = [[X_DRC + 58, Y_DRC_B, ZT_DRC + 1.8], [X_DRC + 58, Y_DRC_B, ZT_DRC + 4], [X_DRC + 58, Y_DRC_B + 42, ZT_DRC + 4], [X_DRC + 58, Y_DRC_B + 42, BAT[2] + 12],
+            [BAT_T[0][0] + 6, Y_DRC_B + 42, BAT[2] + 12], [BAT_T[0][0] + 6, BAT_T[0][1] + 12, BAT[2] + 12], [BAT_T[0][0] + 6, BAT_T[0][1] + 12, BAT[2] + 1.8]];
+CAB_SERIE = [[BAT_T[0][0] + 6, BAT_T[0][1] - 12, BAT[2] + 1.8], [BAT_T[0][0] + 6, BAT_T[0][1] - 12, BAT[2] + 8], [BAT_T[1][0] + 6, BAT_T[1][1] - 12, BAT[2] + 8], [BAT_T[1][0] + 6, BAT_T[1][1] - 12, BAT[2] + 1.8]];
+function baixo(kw, xd, yd, zd, i) = let(zr = ZB_DDR - 10 - 5 * i, yl = 82 + 5 * i)
+  [[xw(kw), Y_W, ZB_W - 1.5], [xw(kw), Y_W, zr], [xw(kw), yl, zr], [xd, yl, zr], [xd, yd, zr], [xd, yd, zd - 1.5]];
+CAB_IN5 = [baixo(2, xs(X_DDR5, 0), Y_DDR_B, ZB_DDR, 0), baixo(3, xs(X_DDR5, 1), Y_DDR_B, ZB_DDR, 1)];
+CAB_IN12 = [baixo(4, xs(X_DDR12, 0), Y_DDR_B, ZB_DDR, 2), baixo(5, xs(X_DDR12, 1), Y_DDR_B, ZB_DDR, 3)];
+CAB_BOB = [for (k = [0, 1]) baixo(6 + k, X_REL + 1.5 + 3 * k, TR_P + REL[2] - 3.5 - 10, ZB_REL, 4 + k)];
+CAB_OUT12 = [for (k = [0, 1]) let(x0 = xs(X_DDR12, k), zn = ZT_DRC + 53 - 8 * k) [[x0, Y_DDR_B, ZT_DDR + 1.5], [x0, Y_DDR_B, zn], [xw(10 - k), Y_DDR_B, zn], [xw(10 - k), Y_W, zn], [xw(10 - k), Y_W, ZT_W + 1.5]]];
+// alarmes da DRC (TB3 em cima, à esquerda do TB2): +24 V (borne 11 / 12, ponte do +24) → pino 1 (3) → pino 2 (4) → A1 do 38.81;
+// A2 de cada 38.81 → borne de 0 V (13, 14, 15, ponte do 0 V). O 38.81 do estado do relé fica em paralelo com a bobina
+// (bornes 6 e 7, pelo ponto de cima, livre).
+ZB_SSR = Z_T1 - SSR[1] / 2; Y_SSR_B = TR_P + SSR[2] - 3.5 - 10;
+function xtb3(p) = X_DRC + 8 + 4 * p;   // pinos 1–4 do TB3 (posição pelo desenho da p. 5; ESTIMADO na casa do mm)
+CAB_ALM_IN = [for (k = [0, 1]) let(zn = ZT_DRC + 95 + 8 * k, yl = Y_DRC_B - 30 - 6 * k)
+  [[xw(11 + k), Y_W - 4, ZT_W + 1.8], [xw(11 + k), Y_W - 4, zn], [xw(11 + k), yl, zn], [xtb3(1 + 2 * k), yl, zn], [xtb3(1 + 2 * k), yl, ZT_DRC + 1.8]]];
+CAB_ALM_OUT = [for (k = [0, 1]) let(zt = ZT_DRC + 12 + 5 * k, yf = TR_P + DRC[2] + 34 + 6 * k, zr = ZB_DDR - 5)
+  [[xtb3(2 + 2 * k), Y_DRC_B - 45, ZT_DRC + 1.8], [xtb3(2 + 2 * k), Y_DRC_B - 45, zt], [xtb3(2 + 2 * k), yf, zt], [xtb3(2 + 2 * k), yf, zr],
+   [xssr(k) + 1.4, yf, zr], [xssr(k) + 1.4, Y_SSR_B, zr], [xssr(k) + 1.4, Y_SSR_B, ZB_SSR - 1.5]]];
+CAB_SSR_N = [for (k = [0 : 2]) baixo(13 + k, xssr(k) + 4.8, Y_SSR_B - 6, ZB_SSR, 6 + k)];
+CAB_SSR_REL = let(yf = TR_P + DRC[2] + 58, zr = ZB_SSR - 6)   // do ponto de cima (livre) do borne 6, que alimenta a bobina
+  [[xw(6), Y_W - 4, ZT_W + 1.8], [xw(6), Y_W - 4, ZT_W + 14], [xw(6), yf, ZT_W + 14], [xw(6), yf, zr], [xssr(2) + 1.4, yf, zr], [xssr(2) + 1.4, Y_SSR_B, zr], [xssr(2) + 1.4, Y_SSR_B, ZB_SSR - 1.5]];
+// saídas dos 38.81 (13 = sinal, 14 = comum, em ponte) até o GPIO da Pi: cabo de 4 vias (0,25 mm², Ø5 ESTIMADO); entra pela
+// ponta aberta da caixa (acima das portas USB/Ethernet, abaixo dos ressaltos da tampa) e pluga nos pinos que a barra
+// empilhável do HAT+ deixa acima dele (barra de 40 pinos: centro a 32,5 da borda esquerda da Pi e 3,5 da borda de cima)
+ZT_SSR = Z_T1 + SSR[1] / 2;
+X_GPIO = X_PI + PI_X0 + 3.5 + 29; Z_GPIO = Z_CAIXA + PI_Z0 + PI[1] - 3.5; Y_GPIO = Y_CAIXA + Y_HAT_TOPO + 14;
+Z_GPIO_CAB = Z_CAIXA + PI_Z0 + 52.5;          // entra entre o topo das portas (z local ~66,5) e o ressalto da tampa (70,5)
+CAB_GPIO = [[xssr(1) + 3.1, Y_SSR_B, ZT_SSR + 3], [xssr(1) + 3.1, Y_SSR_B, ZT_SSR + 12], [xssr(1) + 3.1, 84, ZT_SSR + 12], [xssr(1) + 3.1, 84, 400],
+            [X_PI + CX[0] + 14, 84, 400], [X_PI + CX[0] + 14, 84, Z_GPIO_CAB], [X_PI + CX[0] + 14, Y_GPIO, Z_GPIO_CAB], [X_GPIO, Y_GPIO, Z_GPIO_CAB]];
+// (sobe em y = 84, à frente das voltas do +24 V dos alarmes; dentro da caixa corre na altura do conector, atrás da tampa)
+X_USBC = X_PI + PI_X0 + 11.2;                 // USB-C da Pi: 11,2 da borda (product brief p. 3)
+CAB_USB = [[xs(X_DDR5, 0) + 4, Y_DDR_B, ZT_DDR + 2.3], [xs(X_DDR5, 0) + 4, Y_DDR_B, ZT_DRC + 77], [X_USBC, Y_DDR_B, ZT_DRC + 77],
+           [X_USBC, Y_CAIXA + Y_PI + 4, ZT_DRC + 77], [X_USBC, Y_CAIXA + Y_PI + 4, Z_CAIXA + T + 1]];   // acima de todos os outros
+function CABOS() = concat(
+  [["rede 3 × 1,5 mm² (Ø7 ESTIMADO)", 7, CAB_REDE, 0], ["+24 V DRC → bornes (1,5 mm², Ø3)", 3, CAB_24P, 0], ["0 V DRC → bornes (1,5 mm², Ø3)", 3, CAB_24N, 0],
+   ["Bat+ (1,5 mm², Ø3)", 3, CAB_BATP, 0], ["Bat− (1,5 mm², Ø3)", 3, CAB_BATN, 0], ["série entre as baterias (1,5 mm², Ø3)", 3, CAB_SERIE, 0],
+   ["5 V DDR → USB-C da Pi (Ø4)", 4, CAB_USB, 0]],
+  [for (k = [0, 1]) [str("entrada DDR-30G-5 ", k), 2.4, CAB_IN5[k], 0]], [for (k = [0, 1]) [str("entrada DDR-30G-12 ", k), 2.4, CAB_IN12[k], 0]],
+  [for (k = [0, 1]) [str("bobina do relé ", k), 2.4, CAB_BOB[k], 0]], [for (k = [0, 1]) [str("12 V da torre ", k), 2.4, CAB_OUT12[k], 0]],
+  [for (k = [0, 1]) [str("+24 V → alarme da DRC ", k), 2.4, CAB_ALM_IN[k], 0]], [for (k = [0, 1]) [str("alarme da DRC → 38.81 ", k), 2.4, CAB_ALM_OUT[k], 0]],
+  [for (k = [0 : 2]) [str("A2 do 38.81 → 0 V ", k), 2.4, CAB_SSR_N[k], 0]], [["38.81 do estado do relé (paralelo à bobina)", 2.4, CAB_SSR_REL, 0]],
+  [["saídas dos 38.81 → GPIO da Pi (4 × 0,25 mm², Ø5)", 5, CAB_GPIO, 0]]);
+module cabo(pts, d, cor) color(cor) for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) sphere(d = d, $fn = 12); translate(pts[i + 1]) sphere(d = d, $fn = 12); }
+module cabos() for (c = CABOS()) cabo(c[2], c[1], search("−", c[0]) != [] || search("0 V", c[0]) != [] ? "#222" : c[1] >= 7 ? "#555" : "#c0392b");
+
+// ======================= LISTA DE PEÇAS, MONTADA, PEÇA =======================
+LISTA_PECAS = [
+  ["placa", 1, "ambiente"],
+  ["caixa_pi", 1, "impressa"], ["tampa_pi", 1, "impressa"],
+  ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 2, "comprada"], ["rele", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
+  ["bateria", 2, "comprada"], ["pi5", 1, "comprada"], ["hat", 1, "comprada"], ["espacador", 4, "comprada"], ["cabos", 1, "cabo"]];
+module montada(n, k = 0) {
+  if (MARCO) translate([X_PI, Y_CAIXA, Z_CAIXA]) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
+  if (n == "placa") placa();
+  else if (n == "caixa_pi") caixa_pi();
+  else if (n == "tampa_pi") tampa_pi();
+  else if (n == "trilho") trilho(k == 0 ? Z_T1 : Z_T2);
+  else if (n == "drc") drc();
+  else if (n == "ddr") ddr(k);
+  else if (n == "rele") rele();
+  else if (n == "ssr") ssr(k);
+  else if (n == "wago") wago(k);
+  else if (n == "bateria") bateria(k);
+  else if (n == "pi5") pi5();
+  else if (n == "hat") hat();
+  else if (n == "espacador") espacador(k);
+  else if (n == "cabos") cabos();
+}
+// para imprimir (sem suporte): a caixa em pé na ponta fechada (x = 0 na mesa; o clipe, os rasgos e os ressaltos viram
+// prismas verticais); a tampa deitada, face de fora na mesa (os escareados para cima)
+module peca(n) {
+  if (n == "caixa_pi") rotate([0, -90, 0]) translate([-X_PI, -Y_CAIXA, -Z_CAIXA]) montada(n);
+  else if (n == "tampa_pi") rotate([-90, 0, 0]) translate([-X_PI, -(Y_CAIXA + CX[1] + T_TAMPA), -Z_CAIXA]) montada(n);
+}
+
+// ======================= CONJUNTO =======================
+EXP = vista == "explodida" ? 1 : 0;
+module c8_conjunto() {
+  placa();
+  translate([0, 0, 0]) { trilho(Z_T1); trilho(Z_T2); }
+  translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); rele(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }
+  translate([0, 0, -40 * EXP]) for (k = [0, 1]) bateria(k);
+  translate([0, 40 * EXP, 0]) caixa_pi();
+  translate([0, 80 * EXP, 0]) { pi5(); }
+  translate([0, 110 * EXP, 0]) { espacadores(); hat(); }
+  if (mostrar_tampa) translate([0, 160 * EXP, 0]) tampa_pi();
+  if (mostrar_fixadores && EXP == 0) fixadores_vis();
+  if (EXP == 0) cabos();
+}
+// ======================= CORTE (seção "Por dentro" do site) =======================
+// plano x = coluna esquerda dos furos da Pi: corta a caixa, a coluna com inserto, o espaçador, a Pi, o HAT+, a tampa
+// e o clipe de trilho preso na aba do TS35; recorte na região da caixa e do trilho de sinais
+XC = X_PI + PI_FUROS[0][0];
+module recorte() intersection() { children(); translate([X_PI - 60, -PLACA[2] - 2, Z_T2 - 70]) cube([XC - (X_PI - 60), 80, 140]); }
+module c8_corte() {
+  color("#b8b4aa") recorte() placa(); color(C_ALU) recorte() trilho(Z_T2);
+  color(C_OSSO) recorte() caixa_pi(); color("#cfc8b8") recorte() tampa_pi();
+  color(C_PCB) recorte() pi5(); color("#3f7d5c") recorte() hat(); color(C_LATAO) recorte() espacadores();
+  color(C_INOX) recorte() fixadores_vis();
+}
+if (vista == "corte") c8_corte(); else
+if (PECA == "LISTA") { echo(LISTA = LISTA_PECAS); echo(FIX = FIXADORES()); echo(TRAVAS = []); echo(CABOS = [for (c = CABOS()) [c[0], c[1], c[2], c[3]]]); }
+else if (PECA != "") { if (MONTADA) montada(PECA, INST); else peca(PECA); }
+else c8_conjunto();
+echo(str("C8: trilho de potência ocupa ", X_FIM1 - TR_X0, " de ", TR_L, " mm · caixa da Pi ", CX[0], " × ", CX[1] + T_TAMPA, " × ", CX[2], " mm"));
