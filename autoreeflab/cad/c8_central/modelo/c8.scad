@@ -3,7 +3,10 @@
 // DDR-30G-5 que a alimentava saiu. No lugar: um Raspberry Pi Pico W numa caixa impressa de trilho, que lê os 3 Finder 38.81
 // (AC OK, bateria baixa, relé cortado) e manda os avisos pela rede Wi-Fi da tela, alimentado por uma Mean Well DDR-15G-5
 // (24 → 5 V 3 A, 17,5 mm de trilho; DDR-15 spec, `../datasheets/ddr-15-spec.pdf`). Cópia de antes em ../_antes/c8.antes_T186.scad.
-// O texto abaixo é o da V8; onde ele fala da Pi, vale a nota acima.
+// T194 (decidido no T193): fonte com nobreak Mean Well DRS-480-24 (110 × 125,2 × 150,7; DRS-480-SPEC) no lugar da DRC-180B
+// e 1 bateria Eco-Worthy 24 V 100 Ah LiFePO4 (384 × 194 × 254; ficha em ../datasheets/) no lugar das 2 Yuasa; os trilhos
+// subiram 160 mm (a bateria tem 254 de altura e fica no piso, à frente da placa, sob o trilho de potência).
+// O texto abaixo é o da V8; onde ele fala da Pi, da DRC-180B ou das Yuasa, valem as notas acima.
 // Substitui o rascunho ../central.scad (cópia em ../_antes/central.antes_T167.scad).
 //
 // O QUE É (V8 decidida no T161): Raspberry Pi 5 + M.2 HAT+ + SSD, que também é o PONTO DE ACESSO Wi-Fi dos instrumentos
@@ -42,8 +45,8 @@ module eixo(d) rotate([0, acos(d[2] / norm(d)), atan2(d[1], d[0])]) children();
 // ======================= MEDIDAS (datasheets) =======================
 PLACA = [560, 700, 6];                        // placa de montagem de PP (ESTIMADO)
 TR_L = 520; TR_X0 = 20; TR_H = 35; TR_P = 7.5;  // trilho TS35 × 7,5 (EN 60715)
-Z_T1 = 200; Z_T2 = 470;                       // eixo do trilho de potência e do de sinais (ESTIMADO)
-DRC = [63, 125.2, 115];                       // DRC-180B: L × A × P (DRC-180-SPEC p. 2, 5)
+Z_T1 = 360; Z_T2 = 630;                       // eixo do trilho de potência e do de sinais (ESTIMADO; T194: +160 pela bateria de lítio)
+DRC = [110, 125.2, 150.7];                    // T194: DRS-480-24, L × A × P (DRS-480-SPEC: "110*125.2*150.7mm"); bornes ESTIMADO na posição dos da DRC
 DDR = [35, 90, 54.5];                         // DDR-30G: L × A × P sem o clipe (DDR-30-SPEC p. 2, 4)
 DDR15 = [17.5, 90, 54.5];                     // DDR-15G-5: L × A × P (DDR-15 spec, "17.5*90*54.5mm")
 PICO = [51, 21, 1];                           // Pico W: 51 × 21 × 1, furos Ø2,1 a 47 × 11,4, a 2 das pontas (datasheet, cap. 2; as mesmas do C4)
@@ -52,7 +55,8 @@ WAGO = [5.2, 48.5, 32.9];                     // WAGO 2002-1201: largura, profun
 N_WAGO = 16;
 SSR = [6.2, 87.8, 72.1];                       // Finder 38.81 (relé de estado sólido 24 V DC → saída 6 A / 24 V DC; série 38 p. 2, 10, 13)
 N_SSR = 3;                                    // AC OK, Bat. Low (contatos TB3 da DRC) e estado do relé de segurança
-BAT = [151, 65, 97.5];                        // Yuasa NP7-12 com os bornes
+BAT = [384, 194, 254];                        // T194: Eco-Worthy 24 V 100 Ah LiFePO4 (ficha: 384 × 194 × 254 mm, 20,3 kg)
+BX = TR_X0 + 120;                             // ponta esquerda da bateria (à direita da descida do cabo de rede)
 PI = [85, 56, 1.6]; PI_FURO = [3.5, 3.5, 58, 49];   // Raspberry Pi 5: placa e furos (product brief p. 3)
 HAT = [65, 56.5, 1.6]; ESPAC = 16;            // M.2 HAT+: placa e espaçador (product brief p. 3–4)
 
@@ -110,7 +114,7 @@ module ddr(k) modulo(k == 0 ? X_DDR5 : X_DDR12, k == 0 ? DDR15 : DDR, C_PRETO);
 module rele() color(C_FINDER) translate([X_REL, TR_P, Z_T1 - REL[1] / 2]) cube([REL[0], REL[2] - 3.5, REL[1]]);   // 72,1 contam os 3,5 que entram no perfil do trilho
 module ssr(k) color("#3b6fb6") translate([xssr(k), TR_P, Z_T1 - SSR[1] / 2]) cube([SSR[0], SSR[2] - 3.5, SSR[1]]);
 module wago(k) color(k % 3 == 2 ? "#3b6fb6" : C_WAGO) translate([X_WAGO + k * WAGO[0], TR_P, Z_T1 - WAGO[1] / 2]) cube([WAGO[0] - 0.05, WAGO[2], WAGO[1]]);
-module bateria(k) color(C_BAT) translate([TR_X0 + 300 + k * (BAT[0] + 10), 12, 0]) cube(BAT);   // à direita das descidas dos bornes
+module bateria(k) color(C_BAT) translate([BX, 12, 0]) cube(BAT);   // no piso do gabinete, à frente da placa, sob o trilho de potência
 module pico() translate([X_PI, Y_CAIXA, Z_CAIXA]) {
   color(C_PCB) translate([PI_X0, Y_PI, PI_Z0]) difference() { cube([PICO[0], PICO[2], PICO[1]]); for (f = PI_FUROS) translate([f[0] - PI_X0, -1, f[1] - PI_Z0]) rotate([-90, 0, 0]) cylinder(d = 2.1, h = 4, $fn = 16); }
   color(C_INOX) translate([PI_X0 + PICO[0] - 5.5, Y_PI + PICO[2], PI_Z0 + PICO[1] / 2 - 4]) cube([6.8, 2.8, 8]);   // micro-USB (sai 1,3 da borda)
@@ -174,7 +178,7 @@ ZT_W = Z_T1 + WAGO[1] / 2; ZB_W = Z_T1 - WAGO[1] / 2; ZB_REL = Z_T1 - REL[1] / 2
 function xw(k) = X_WAGO + (k + 0.5) * WAGO[0];
 function xs(x, k) = x + 12 + 9 * k;          // borne k na face de cima/baixo de um módulo DDR (35 de largura)
 function xs15(k) = X_DDR5 + 4.5 + 8.5 * k;   // borne k da DDR-15G-5 (17,5 de largura; ESTIMADO pela família DDR)
-BAT_T = [for (k = [0, 1]) [TR_X0 + 300 + k * (BAT[0] + 10) + 12, 12 + BAT[1] / 2, BAT[2]]];   // bornes da bateria (Faston em cima, na ponta)
+BAT_T = [[BX + 30, 12 + BAT[1] / 2, BAT[2]], [BX + BAT[0] - 30, 12 + BAT[1] / 2, BAT[2]]];   // bornes − e + em cima, um em cada ponta (ESTIMADO)
 CAB_REDE = [[X_DRC + 31, Y_DRC_B, ZB_DRC - 3.8], [X_DRC + 31, Y_DRC_B, 40], [X_DRC + 31, 40, 4]];
 // em cima: cada fio sobe até um nível só dele, corre em x na pista y da origem e desce no borne (destinos ordenados para
 // nenhuma horizontal cruzar a descida de outro fio); embaixo: cada fio desce a um nível só dele, passa para uma pista y
@@ -182,11 +186,12 @@ CAB_REDE = [[X_DRC + 31, Y_DRC_B, ZB_DRC - 3.8], [X_DRC + 31, Y_DRC_B, 40], [X_D
 function cima(x0, y0, z0, xd, zn) = [[x0, y0, z0 + 1.8], [x0, y0, zn], [xd, y0, zn], [xd, Y_W, zn], [xd, Y_W, ZT_W + 1.8]];
 CAB_24P = cima(X_DRC + 40, Y_DRC_B, ZT_DRC, xw(1), ZT_DRC + 37);
 CAB_24N = cima(X_DRC + 46, Y_DRC_B - 8, ZT_DRC, xw(0), ZT_DRC + 29);
-CAB_BATP = [[X_DRC + 52, Y_DRC_B, ZT_DRC + 1.8], [X_DRC + 52, Y_DRC_B, ZT_DRC + 8], [X_DRC + 52, Y_DRC_B + 35, ZT_DRC + 8], [X_DRC + 52, Y_DRC_B + 35, BAT[2] + 20],
-            [BAT_T[1][0], Y_DRC_B + 35, BAT[2] + 20], [BAT_T[1][0], BAT_T[1][1], BAT[2] + 20], [BAT_T[1][0], BAT_T[1][1], BAT[2] + 1.8]];
-CAB_BATN = [[X_DRC + 58, Y_DRC_B, ZT_DRC + 1.8], [X_DRC + 58, Y_DRC_B, ZT_DRC + 4], [X_DRC + 58, Y_DRC_B + 42, ZT_DRC + 4], [X_DRC + 58, Y_DRC_B + 42, BAT[2] + 12],
-            [BAT_T[0][0] + 6, Y_DRC_B + 42, BAT[2] + 12], [BAT_T[0][0] + 6, BAT_T[0][1] + 12, BAT[2] + 12], [BAT_T[0][0] + 6, BAT_T[0][1] + 12, BAT[2] + 1.8]];
-CAB_SERIE = [[BAT_T[0][0] + 6, BAT_T[0][1] - 12, BAT[2] + 1.8], [BAT_T[0][0] + 6, BAT_T[0][1] - 12, BAT[2] + 8], [BAT_T[1][0] + 6, BAT_T[1][1] - 12, BAT[2] + 8], [BAT_T[1][0] + 6, BAT_T[1][1] - 12, BAT[2] + 1.8]];
+// T194: cabo da bateria de 4 mm² (a DRS carrega com até 15,4 A; Ø5 por fora, ESTIMADO); desce à frente da DRS até acima da
+// bateria e corre em x até o borne
+CAB_BATP = [[X_DRC + 52, Y_DRC_B, ZT_DRC + 2.5], [X_DRC + 52, Y_DRC_B, ZT_DRC + 8], [X_DRC + 52, Y_DRC_B + 35, ZT_DRC + 8], [X_DRC + 52, Y_DRC_B + 35, BAT[2] + 20],
+            [BAT_T[1][0], Y_DRC_B + 35, BAT[2] + 20], [BAT_T[1][0], BAT_T[1][1], BAT[2] + 20], [BAT_T[1][0], BAT_T[1][1], BAT[2] + 2.5]];
+CAB_BATN = [[X_DRC + 60, Y_DRC_B, ZT_DRC + 2.5], [X_DRC + 60, Y_DRC_B, ZT_DRC + 4], [X_DRC + 60, Y_DRC_B + 45, ZT_DRC + 4], [X_DRC + 60, Y_DRC_B + 45, BAT[2] + 10],
+            [BAT_T[0][0], Y_DRC_B + 45, BAT[2] + 10], [BAT_T[0][0], BAT_T[0][1], BAT[2] + 10], [BAT_T[0][0], BAT_T[0][1], BAT[2] + 2.5]];
 function baixo(kw, xd, yd, zd, i) = let(zr = ZB_DDR - 10 - 5 * i, yl = 82 + 5 * i)
   [[xw(kw), Y_W, ZB_W - 1.5], [xw(kw), Y_W, zr], [xw(kw), yl, zr], [xd, yl, zr], [xd, yd, zr], [xd, yd, zd - 1.5]];
 CAB_IN5 = [baixo(2, xs15(0), Y_DDR_B, ZB_DDR, 0), baixo(3, xs15(1), Y_DDR_B, ZB_DDR, 1)];
@@ -211,8 +216,8 @@ CAB_SSR_REL = let(yf = TR_P + DRC[2] + 58, zr = ZB_SSR - 6)   // do ponto de cim
 ZT_SSR = Z_T1 + SSR[1] / 2;
 Y_DENTRO = Y_CAIXA + Y_PI + PICO[2] + 7;      // pista dos fios dentro da caixa: à frente dos componentes do Pico, atrás da tampa
 X_GPIO = X_PI + PI_X0 + 12; Z_GPIO = Z_CAIXA + PI_Z0 - 3;
-CAB_GPIO = [[xssr(1) + 3.1, Y_SSR_B, ZT_SSR + 3], [xssr(1) + 3.1, Y_SSR_B, ZT_SSR + 12], [xssr(1) + 3.1, 84, ZT_SSR + 12], [xssr(1) + 3.1, 84, 400],
-            [X_PI + CX[0] + 14, 84, 400], [X_PI + CX[0] + 14, 84, Z_GPIO], [X_PI + CX[0] + 14, Y_DENTRO, Z_GPIO], [X_GPIO, Y_DENTRO, Z_GPIO]];
+CAB_GPIO = [[xssr(1) + 3.1, Y_SSR_B, ZT_SSR + 3], [xssr(1) + 3.1, Y_SSR_B, ZT_SSR + 12], [xssr(1) + 3.1, 84, ZT_SSR + 12], [xssr(1) + 3.1, 84, Z_T1 + 200],
+            [X_PI + CX[0] + 14, 84, Z_T1 + 200], [X_PI + CX[0] + 14, 84, Z_GPIO], [X_PI + CX[0] + 14, Y_DENTRO, Z_GPIO], [X_GPIO, Y_DENTRO, Z_GPIO]];
 // 5 V da DDR-15G-5 (saída em cima) até o VSYS (pino 39) e o GND do Pico: par de 0,5 mm² (Ø2,4); entra pela ponta aberta,
 // acima do cabo dos sinais
 Z_5V = Z_CAIXA + PI_Z0 + PICO[1] + 4;
@@ -220,7 +225,7 @@ CAB_USB = [[xs15(0) + 4, Y_DDR_B, ZT_DDR + 1.5], [xs15(0) + 4, Y_DDR_B, ZT_DRC +
            [X_PI + CX[0] + 22, Y_DENTRO + 1, ZT_DRC + 77], [X_PI + CX[0] + 22, Y_DENTRO + 1, Z_5V], [X_PI + PI_X0 + PICO[0] - 6, Y_DENTRO + 1, Z_5V]];
 function CABOS() = concat(
   [["rede 3 × 1,5 mm² (Ø7 ESTIMADO)", 7, CAB_REDE, 0], ["+24 V DRC → bornes (1,5 mm², Ø3)", 3, CAB_24P, 0], ["0 V DRC → bornes (1,5 mm², Ø3)", 3, CAB_24N, 0],
-   ["Bat+ (1,5 mm², Ø3)", 3, CAB_BATP, 0], ["Bat− (1,5 mm², Ø3)", 3, CAB_BATN, 0], ["série entre as baterias (1,5 mm², Ø3)", 3, CAB_SERIE, 0],
+   ["Bat+ (4 mm², Ø5)", 5, CAB_BATP, 0], ["Bat− (4 mm², Ø5)", 5, CAB_BATN, 0],
    ["5 V DDR-15G-5 → VSYS do Pico (Ø2,4)", 2.4, CAB_USB, 0]],
   [for (k = [0, 1]) [str("entrada DDR-15G-5 ", k), 2.4, CAB_IN5[k], 0]], [for (k = [0, 1]) [str("entrada DDR-30G-12 ", k), 2.4, CAB_IN12[k], 0]],
   [for (k = [0, 1]) [str("bobina do relé ", k), 2.4, CAB_BOB[k], 0]], [for (k = [0, 1]) [str("12 V da torre ", k), 2.4, CAB_OUT12[k], 0]],
@@ -235,7 +240,7 @@ LISTA_PECAS = [
   ["placa", 1, "ambiente"],
   ["caixa_pico", 1, "impressa"], ["tampa_pico", 1, "impressa"],
   ["trilho", 2, "comprada"], ["drc", 1, "comprada"], ["ddr", 2, "comprada"], ["rele", 1, "comprada"], ["ssr", N_SSR, "comprada"], ["wago", N_WAGO, "comprada"],
-  ["bateria", 2, "comprada"], ["pico", 1, "comprada"], ["cabos", 1, "cabo"]];
+  ["bateria", 1, "comprada"], ["pico", 1, "comprada"], ["cabos", 1, "cabo"]];
 module montada(n, k = 0) {
   if (MARCO) translate([X_PI, Y_CAIXA, Z_CAIXA]) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
   if (n == "placa") placa();
@@ -264,7 +269,7 @@ module c8_conjunto() {
   placa();
   translate([0, 0, 0]) { trilho(Z_T1); trilho(Z_T2); }
   translate([0, 60 * EXP, 0]) { drc(); ddr(0); ddr(1); rele(); for (k = [0 : N_SSR - 1]) ssr(k); for (k = [0 : N_WAGO - 1]) wago(k); }
-  translate([0, 0, -40 * EXP]) for (k = [0, 1]) bateria(k);
+  translate([0, 0, -40 * EXP]) bateria(0);
   translate([0, 40 * EXP, 0]) caixa_pi();
   translate([0, 80 * EXP, 0]) pico();
   if (mostrar_tampa) translate([0, 160 * EXP, 0]) tampa_pi();

@@ -90,3 +90,44 @@ do catálogo na hora de comprar.
 - **Ventilação é obrigatória:** "VRLA batteries release hydrogen gas which can form explosive mixtures in the air. Do not place
   inside a sealed container" (mesma ficha). O gabinete precisa de entrada de ar embaixo e saída em cima; deixa de ser "medir
   no protótipo".
+
+## Autonomia com o aquário (T192, 06/12/2026 · ESTIMADO até ter os watts das bombas)
+Pedido do usuário: "caixa de energia para manter tudo ligado mesmo sem energia". Dados do artifact do aquário (coleção
+`equipment`): 2 × Maxspect Razor R420R 180 W; 1 aquecedor (potência a confirmar, ~250–300 W para ~465 L); 3 circulações e a bomba
+de retorno sem marca (a confirmar na etiqueta); skimmer genérico (vai ser trocado pelo Reefer DC 600); ventoinha; 2 Kamoer.
+**No modo falta de luz ficam ligados:** laboratório 25 W (doc 04) + tela 8 W + retorno a ~50 % (~20 W) + 2 circulações em
+modo baixo (~16 W) = **~69 W**. Desligados: luzes, aquecedor, skimmer, ventoinha, dosadoras (o aquário perde ~1 °C a cada
+poucas horas sem aquecedor: não ligar aquecedor na bateria).
+
+| Bateria (24 V) | Energia | Útil | Autonomia a 69 W |
+|---|---|---|---|
+| 2 × Yuasa NP7-12 (hoje) | 168 Wh | 84 Wh (50 %, VRLA) | **~1,2 h** |
+| 2 × VRLA 12 V 18 Ah | 432 Wh | 216 Wh | ~3,1 h |
+| LiFePO4 24 V 50 Ah | 1 280 Wh | 1 024 Wh (80 %) | ~15 h |
+| LiFePO4 24 V 100 Ah | 2 560 Wh | 2 048 Wh | **~30 h** |
+
+**Consequências para o projeto (a decidir com o usuário):** (1) as bombas só rodam da bateria sem inversor se forem DC de 24 V
+(as atuais são genéricas e provavelmente de tomada: com inversor somam ~10 W de consumo do próprio inversor); (2) LiFePO4 não
+usa a mesma curva de carga do chumbo: a DRC-180B (carga de 2 A, para VRLA) levaria ~50 h para recarregar 100 Ah, então entra
+um carregador próprio de LiFePO4 ou um nobreak/estação de energia pronta; (3) o projeto do sump (artifact do aquário) já
+previa um nobreak na tomada P1 e uma Powerbar V8 da Aquarino na P2: a régua com Shelly Pro 4PM substituiria essa Powerbar, ou
+a central conversa com ela.
+
+## Decidido: nobreak de lítio e régua no lugar da Powerbar (T193, 06/12/2026)
+O usuário delegou ("pode aplicar da melhor forma e achar q faz sentido") e a Fila ficou parada 3 ticks esperando; decidido
+pelas recomendações do T192, revisável quando chegarem as etiquetas das bombas:
+- **Fonte com nobreak: Mean Well DRS-480-24** no lugar da DRC-180B (`datasheets/DRS-480-SPEC.pdf`): 480 W (a carga tem
+  prioridade sobre a bateria), 24 V 0–20 A, carga até **15,4 A** ajustável de 20 a 100 %, bateria recomendada **20–200 Ah**,
+  curva pronta para **LiFePO4** (DIP 2 e 3 em ON: 29,2 V, 2 ou 3 estágios), troca para a bateria em < 10 ms, corte da
+  bateria em 20,9 V, aviso de bateria baixa abaixo de 22 V; relés de **AC fail, DC OK, bateria baixa e falha do carregador**
+  (30 V / 1 A: os 38.81 continuam servindo, agora 4 avisos); **110 × 125,2 × 150,7 mm**, trilho DIN; 92,5 % de eficiência.
+- **Bateria: Eco-Worthy 24 V 100 Ah LiFePO4** (`datasheets/eco-worthy-24v-100ah.pdf`): 25,6 V, 2 560 Wh, BMS com
+  100 A contínuos, carga até 29,2 V (igual à curva da DRS), descarga até 20 V, 3 000–5 000 ciclos; **384 × 194 × 254 mm,
+  20,3 kg**. No lugar das 2 Yuasa NP7-12.
+- **Conta:** ~69 W no modo falta de luz (T192) → 2 560 × 0,8 ÷ 69 ≈ **30 h**; recarga de 80 % a 15,4 A ≈ 5,5 h.
+- **Bombas do aquário:** saída de 24 V própria do aquário (fusível próprio), **fora** do relé do laço do laboratório; se as
+  bombas forem de tomada, um inversor de onda senoidal pura de 24 V entra só para elas (ESTIMADO até as etiquetas).
+- **Régua:** 2 × Shelly Pro 4PM em caixa própria de 127/220 V com DR **substituem a Powerbar V8 da Aquarino** prevista no
+  projeto do sump (a central e a tela já fazem o papel de controlador); a bomba de retorno fica fora da Shelly (T193: a
+  documentação não garante o estado da saída num travamento).
+- **Modelo:** a bateria nova (254 de altura) não cabe sob o trilho de potência em z = 200: os trilhos sobem (próximo tick).

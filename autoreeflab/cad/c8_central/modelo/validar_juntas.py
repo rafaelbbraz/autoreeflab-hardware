@@ -24,7 +24,7 @@ CHAO = "placa#0"
 PASSO = 0.6; TOL_BATE = 0.3; TOL_INTERF = 1.0
 
 # peças que viram UMA só para o teste de travamento (rosqueadas, coladas ou presas sem parafuso de junta)
-UNIDAS = ([("bateria#0", "placa#0", "no piso do gabinete"), ("bateria#1", "placa#0", "no piso do gabinete"),
+UNIDAS = ([("bateria#0", "placa#0", "no piso do gabinete"),
            ("drc#0", "trilho#0", "clipe de trilho TS35"), ("ddr#0", "trilho#0", "clipe de trilho TS35"), ("ddr#1", "trilho#0", "clipe de trilho TS35"),
            ("rele#0", "trilho#0", "clipe de trilho TS35"), ("caixa_pico#0", "trilho#1", "clipe de trilho impresso")]
           + [(f"wago#{k}", "trilho#0", "clipe de trilho TS35") for k in range(16)] + [(f"ssr#{k}", "trilho#0", "clipe de trilho TS35") for k in range(3)])

@@ -15,7 +15,7 @@ https://ddpp5w7a9pa7e.cloudfront.net
 | `autoreeflab/cad/c6_fluorescencia/` | Fluorímetro | amônia (OPA) e clorofila |
 | `autoreeflab/cad/c5_microscopio/` | Microscopia de fluxo | plâncton e microalgas (OpenFlexure + lâmina de fluxo) |
 | `autoreeflab/cad/c7_cameras/` | Câmeras | fotos dos corais sempre com a mesma luz e o mesmo cartão de cor |
-| `autoreeflab/cad/c8_central/` | Central de energia | fonte com nobreak de 24 V e baterias, relé de segurança por fio, Pico W dos avisos; modelo em `modelo/c8.scad` |
+| `autoreeflab/cad/c8_central/` | Central de energia | nobreak de 24 V (DRS-480-24) com bateria LiFePO4 de 100 Ah, relé de segurança por fio, Pico W dos avisos; modelo em `modelo/c8.scad` |
 | `autoreeflab/cad/c9_tela/` | Tela touch | Raspberry Pi 5 com SSD atrás de uma tela de 7" (o app, funciona sem internet); modelo em `modelo/c9.scad` |
 | `autoreeflab/software/firmware/` | Firmware | MicroPython dos instrumentos (Raspberry Pi Pico W) |
 

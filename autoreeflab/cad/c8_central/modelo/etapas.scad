@@ -8,7 +8,7 @@ module potencia() { drc(); ddr(0); ddr(1); rele(); for (k = [0 : 2]) ssr(k); for
 if (ETAPA == 0) { peca("caixa_pico"); translate([80, 0, 0]) peca("tampa_pico"); }   // as 2 peças impressas na posição de impressão
 else if (ETAPA == 2) pico_montado();
 else {
-  placa(); trilho(200); trilho(470);
+  placa(); trilho(360); trilho(630);
   if (ETAPA >= 3) { potencia(); pico_montado(); }
   if (ETAPA >= 4) for (k = [0, 1]) bateria(k);
   if (ETAPA >= 5) cabos();
