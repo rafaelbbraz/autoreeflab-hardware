@@ -89,3 +89,6 @@ montagem (a cópia 1 é a mesma peça girada 180° em volta da cubeta).
   tampa tem os recortes nos braços).
 - Com elas, **todas as peças impressas do fluorímetro estão no SolidCraft**: base, câmara, tampa da câmara, buchas,
   espaçadores, tampas dos LEDs, coberturas, caixa, tampa da caixa e as 2 presilhas.
+
+## C6d (06/12/2026)
+A base, a caixa, a tampa da caixa e as presilhas mudaram na C6d (miolo reorganizado, casco novo). Os .sc antigos delas saíram daqui; as peças novas (casco, base, caixa, tampa, régua das minis, presilha do coletor e berço) estão em `../stl/` e no `../c6.scad`. As peças da óptica abaixo continuam valendo.

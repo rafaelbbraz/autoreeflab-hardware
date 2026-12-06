@@ -1,4 +1,9 @@
-# C6 · Fluorímetro + C10 minis próprias · modelo detalhado (rodada C6b, 05/12/2026)
+# C6 · Fluorímetro + C10 minis próprias · modelo detalhado (C6b, 05/12/2026; **C6d, 06/12/2026: fechado e compacto**)
+
+> **Versão atual: C6d.** O miolo foi reorganizado e um casco osso fecha tudo (203 × 108,5 × 120 mm). O OPA e o padrão
+> ficam num berço de fora, e o RO vem da linha do laboratório. Os porquês estão na seção "C6d", no fim deste arquivo.
+> As tabelas de peças, a ordem de montagem e a lista de compras abaixo já são da C6d. As seções de verificação
+> anteriores ficam como histórico.
 
 Modelo: `c6.scad`. Ele substitui o rascunho `../fluorescencia.scad`, que continua lá. O `mod_c6()` do rascunho agora chama
 `c6_modelo()` daqui, então a cena C9 já usa este modelo. O modelo novo tem a bancada em z = 0, e o `mod_c6()` desce 12 mm,
@@ -23,7 +28,8 @@ Vistas: `-D vista="explodida"`; `-D vista="corte"` (corte no plano do feixe, só
   3. **OPA**;
   4. **padrão de amônio**: frasco próprio, para calibrar sozinho;
   5. **RO**: enxágue e branco.
-- **3 frascos âmbar Boston na base:** OPA 60 mL, padrão 30 mL, RO 60 mL.
+- **2 frascos âmbar Boston num berço de fora** (C6d): OPA 60 mL e padrão 30 mL. O **RO vem da linha do laboratório**, como
+  na torre (~8 mL por teste não caberiam 30 dias num frasco).
 - **Referência sólida fixa** num encaixe da câmara.
 - **Materiais seguros para recife.**
 
@@ -74,23 +80,25 @@ Vistas: `-D vista="explodida"`; `-D vista="corte"` (corte no plano do feixe, só
 - O sinal fixo do rubi entra como fundo no canal da clorofila e é subtraído com o branco. O tamanho dos furinhos (Ø1,0)
   define esse fundo e deve ser ajustado na validação.
 
-## Peças impressas (PETG, todas na A1, nenhuma precisa de suporte)
+## Peças impressas (PETG, todas na A1, nenhuma precisa de suporte) — C6d
 | Peça | Qtd | Na mesa (mm) | ~g | Como imprime | O que faz |
 |---|---|---|---|---|---|
-| `base` | 1 | 232 × 200 × 14 | 151 | deitada | Bandeja de gota (borda de 10), 3 anéis dos frascos, parafusos escareados por baixo |
+| `casco` | 1 | 203 × 108 × 116 | 136 | de cabeça para baixo, **osso** + filete verde-água (AMS) | Capa justa de tudo: visor em U (acrílico por dentro), passagens das linhas, rasgo do prensa-cabo, 4 ressaltos com inserto |
+| `base` | 1 | 227 × 108 × 14 | 73 | deitada, **grafite** | Bandeja de gota (borda de 10), cantos R14, 2 abas do berço, parafusos escareados por baixo |
+| `suporte_frascos` | 1 | 52 × 101 × 18 | 31 | deitado, **osso** | Berço de fora: 2 anéis (OPA 60 mL, padrão 30 mL), bolsos das abas, 2 insertos |
 | `camara` | 1 | 50 × 50 × 36 | 51 | em pé, PETG **preto** | Poço da cubeta (13 × 13), cruz de braços no plano do feixe, poço do rubi, 2 furinhos, 12 insertos |
-| `tampa_camara` | 1 | 54 × 54 × 27 | 24 | de cabeça para baixo, **preto** | Fecha a cubeta e o rubi, saia de 3 (labirinto de luz), pino do rubi, 2 furos Ø1,8 dos tubos FEP |
+| `tampa_camara` | 1 | 54 × 54 × 27 | 25 | de cabeça para baixo, **preto** | Fecha a cubeta e o rubi, saia de 3 (labirinto de luz), pino do rubi, 2 furos Ø1,8 dos tubos FEP |
 | `bucha_led` | 2 | 13 × 13 × 10 | 1 | ponta de fora na mesa, **preto** | Segura o LED (rebaixo da aba) contra o filtro de excitação |
 | `espacador_opa` / `_chl` | 1 + 1 | 15 × 15 × 10 / 12 | 1 | janela na mesa, **preto** | Aperta o filtro de emissão; janela do OPT101 |
 | `tampa_led` | 2 | 16 × 38 × 3 | 1 | deitada, **preto** | Aperta a pilha do LED; furo dos terminais |
 | `cobertura_det` | 2 | 35 × 22 × 10 | 4 | topo na mesa, **preto** | Prende a placa do detector e tapa a luz (o FR4 deixa passar luz) |
-| `caixa` | 1 | 220 × 120 × 44 | 164 | frente na mesa, **preto** | Painel das 5 minis (berço de 2 + abraçadeira por 2 rasgos) e caixa fechada da eletrônica |
-| `tampa_caixa` | 1 | 220 × 120 × 3 | 55 | deitada | Fecha a caixa por trás (6 M3 escareados) |
-| `presilha_coletor` | 1 | 124 × 16 × 12 | 14 | frente na mesa | Canal de pressão do coletor e bolsos dos 3 tês |
-| `presilha_linhas` | 1 | 20 × 22 × 12 | 3 | frente na mesa | Prende as linhas que saem: descarte (Ø3,2) e amostra (PTFE Ø1,6) |
+| `caixa` | 1 | 114 × 108 × 42 | 85 | frente na mesa, **preto** | Painel das 5 minis giradas (berço de 2 + passagem do motor), 4 colunas da tampa, ressaltos da régua, da presilha e da base, 4 furos dos cabos da câmara |
+| `tampa_caixa` | 1 | 114 × 108 × 12 | 27 | face de fora na mesa, **preto** | Fecha a caixa por trás (4 M3 escareados) e leva a eletrônica: colunas da placa A e da perfurada, Pico W em pé, prensa-cabo |
+| `regua_minis` | 1 | 102 × 8 × 14 | 4 | frente na mesa, **preto** | Aperta as 5 cabeças nos berços (4 M3 entre as minis) |
+| `presilha_coletor` | 1 | 74 × 16 × 18 | 13 | frente na mesa, **preto** | Canal de pressão do coletor e bolsos dos 3 tês |
 
-15 peças, ~477 g de PETG. A maior é a base (232 mm). Todas as paredes têm ≥ 2 mm, menos os 2 pinos de posição do Pico W
-(Ø1,8).
+17 peças, ~459 g de PETG: ~219 g preto, ~167 g osso e ~73 g grafite, mais o filete verde-água. A maior é a base
+(227 mm). Todas as paredes têm ≥ 2 mm, menos os 2 pinos de posição do Pico W (Ø1,8).
 
 ## Materiais (regra do recife)
 - **Tocam a água (só amostra e reagentes, e nada volta ao sump):**
@@ -158,15 +166,17 @@ Vistas: `-D vista="explodida"`; `-D vista="corte"` (corte no plano do feixe, só
 - **Consumo:** a cubeta tem 220 µL. Enxágue de ~3 × 0,5 mL por ciclo dá ~1,5 mL de RO por ciclo, e o frasco de 60 mL
   rende ~40 ciclos. Repor = trocar o frasco, como na torre.
 
-## Ordem de montagem (a mesma do `acesso_chave.py`)
-0. **Insertos de latão** com ferro de solda:
+## Ordem de montagem (a mesma do `acesso_chave.py`) — C6d
+0. **Insertos de latão** com ferro de solda (41):
    - 12 na câmara: 4 por baixo, 2 em cima e 8 nas faces;
-   - 4 + 4 + 3 + 2 + 6 + 4 na caixa: colunas das placas, ressaltos das presilhas, colunas da tampa e ressaltos da base.
+   - 13 na caixa: 4 colunas da tampa, 2 ressaltos da base, 3 da presilha e 4 da régua;
+   - 8 na tampa (colunas da placa A e da perfurada);
+   - 4 no casco e 2 no berço.
 
-   Porcas de nylon M2 nos 2 rebaixos da face da frente da caixa.
-1. **Bancada, caixa de frente para baixo:**
+   Porcas de nylon M2 nos 2 rebaixos da face de fora da tampa.
+1. **Bancada, tampa de face para baixo (colunas para cima):**
    - prensa-cabo M12 com contraporca;
-   - Pico W: 2 nylon M2 × 16 do lado da antena; do lado do USB, os pinos de posição;
+   - Pico W em pé, com a antena para cima: 2 nylon M2 × 12 em cima; embaixo, os pinos de posição;
    - placa A: 4 × M3 × 6;
    - placa perfurada com os 3 DRV8833 e os 2 reguladores: 4 × M3 × 6.
 2. **Bancada, câmara:**
@@ -174,12 +184,12 @@ Vistas: `-D vista="explodida"`; `-D vista="corte"` (corte no plano do feixe, só
    - **Cada detector:** filtro de emissão na sede, espaçador, placa do detector (o OPT101 entra na janela) e cobertura
      (2 × M3 × 16).
    - Passar os cabos pelas tampas antes de soldar ou encaixar.
-3. **Câmara e caixa na base:** 4 + 4 × M3 × 10 escareados por baixo.
-4. **Minis nos berços**, cada uma com abraçadeira de nylon de 2,5 mm pelos 2 rasgos, fechada atrás da parede. Os fios
-   passam pelo passa-fio.
-   - **Presilha do coletor** com os 3 tês: 3 × M3 × 22.
-   - **Presilha das linhas:** 2 × M3 × 22.
-   - **Mangueiras:** pressionar nos canais.
+3. **Câmara, caixa e berço na base:** 4 + 2 + 2 × M3 × 10, escareados por baixo.
+4. **Minis:**
+   - cada mini no seu berço, com o motor entrando pela parede da caixa e os fios para dentro;
+   - **régua das minis** na frente das 5 cabeças: 4 × M3 × 25;
+   - **presilha do coletor** com os 3 tês: 3 × M3 × 28;
+   - **mangueiras** pressionadas nos canais; as 4 entradas descem no canal da direita e correm cada uma na sua trilha.
 5. **Cubeta e rubi:**
    - cubeta no poço;
    - rubi no poço dele;
@@ -187,8 +197,13 @@ Vistas: `-D vista="explodida"`; `-D vista="corte"` (corte no plano do feixe, só
    - tampa da câmara (2 × M3 × 10);
    - mangas de silicone preto nos tubos, na saída da tampa;
    - uniões FEP → silicone.
-6. **Frascos nos anéis** (sucção ligada à entrada de cada mini). Cabos da câmara pelos 4 furos da caixa (vedar com silicone
-   neutro), até os JST da placa A. Tampa de trás: 6 × M3 × 8 escareados.
+6. **Tampa de trás com a eletrônica:**
+   - cabos da câmara pelos 4 furos da parede esquerda da caixa (vedar com silicone neutro) até os JST da placa A;
+   - fios das minis até a placa perfurada;
+   - 4 × M3 × 8 escareados.
+7. **Casco** com o acrílico fumê já colado por dentro (silicone neutro): por cima de tudo, 4 × M3 × 10 escareados por
+   baixo da base. Depois, os **frascos** no berço (cada sucção pelo furo do casco), a **linha de RO** e a **amostra**
+   por trás e o **descarte** pela esquerda.
 
 ## Verificação (05/12/2026, do zero, `--sem-cache`)
 - **Venv:** `../../../../monitor-diy/torre_tc/.venv/bin/python`.
@@ -275,23 +290,24 @@ O `validar_juntas.py` exige que só estes movimentos fiquem livres:
 | Regulador 24 → 3,3 V 0,5 A | Pololu | D24V5F3 #2842 | 1 | [desenho](https://www.pololu.com/file/0J1498/d24v5fx-step-down-voltage-regulator-dimensions.pdf) |
 | Prensa-cabo M12 + contraporca | Lapp | SKINTOP ST-M 12x1,5 (53111200 preto) + GMP-GL-M | 1 | [PDF](https://products.lappgroup.com/artno=53111000PDF) |
 | Mini DC peristáltica | (a das torres) | mini8, AliExpress | 5 | `monitor-diy/modulo_bombas.scad` |
-| Frasco âmbar Boston | — | 60 mL (2), 30 mL (1) | 3 | `monitor-diy/frascos.scad` |
+| Frasco âmbar Boston | — | 60 mL (OPA) e 30 mL (padrão) | 2 | `monitor-diy/frascos.scad` |
+| Derivação da linha de RO do laboratório para silicone 1,6 | — | ESTIMADO (a mesma da torre) | 1 | `docs/03_arquitetura_fisica.md` §4 |
+| Acrílico fumê 2 mm (visor) | — | 174 × 102, cortado sob medida | 1 | — |
 | Tê barbado 1/16" | Nordson | T210-1 (nylon) | 3 | [barb-styles.pdf](https://fluid-components.nordsonmedical.com/files/fluid-components-nordsonmedical-com/Technical%20Information/Barb%20Information/barb-styles.pdf) |
 | União reta barbada | — | ESTIMADO (como a torre) | 12 | — |
-| Mangueira de silicone 1,6 × 3,2 | — | — | ~2 m | — |
+| Mangueira de silicone 1,6 × 3,2 | — | — | ~1,5 m | — |
 | Tubo PTFE 1/16" × 0,8 (amostra) | — | — | até o sump (~3 m) | — |
 | Manga de silicone preto (tubo FEP na tampa) | — | — | 2 × 10 mm | ESTIMADO |
 | Conector JST PH 4 vias (placa + cabo) | JST | B4B-PH-K + PHR-4 | 4 + 4 | catálogo JST |
 | Cabo 4 × 26 AWG / 2 × 26 AWG | — | — | 2 × 0,3 m / 2 × 0,3 m | ESTIMADO |
 | Cabo 2 × 0,5 mm² (24 V) | — | Ø5 | até a central | ESTIMADO |
-| Inserto de latão M3 | ruthex | RX-M3x5,7 | 37 | (o da torre) |
-| Parafuso inox A4 M3 panela | — | ISO 7045: × 6 (8), × 8 (4), × 10 (2), × 16 (4), × 22 (5) | 23 | norma |
-| Parafuso inox A4 M3 escareado | — | ISO 10642: × 10 (8), × 8 (6) | 14 | norma |
-| Parafuso nylon M2 × 16 + porca nylon M2 | — | DIN 7985 / ISO 4032 | 2 + 2 | norma |
-| Tampinha de silicone para cabeça M3 | — | (a da torre) | 7 | — |
-| Abraçadeira de nylon 2,5 mm | — | — | 5 | — |
+| Inserto de latão M3 | ruthex | RX-M3x5,7 | 41 | (o da torre) |
+| Parafuso inox A4 M3 panela | — | ISO 7045: × 6 (8), × 8 (4), × 10 (2), × 16 (4), × 25 (4), × 28 (3) | 25 | norma |
+| Parafuso inox A4 M3 escareado | — | ISO 10642: × 10 (12), × 8 (4) | 16 | norma |
+| Parafuso nylon M2 × 12 + porca nylon M2 | — | DIN 7985 / ISO 4032 | 2 + 2 | norma |
+| Tampinha de silicone para cabeça M3 | — | (a da torre) | 9 | — |
 | Silicone neutro de aquário | — | — | 1 bisnaga | — |
-| PETG preto + PETG da cor do projeto | — | — | ~270 g + ~210 g | — |
+| PETG preto + osso + grafite + verde-água (filete) | — | — | ~220 g + ~170 g + ~75 g + pouco | — |
 
 Não comprei nem instalei nada, e não fiz push.
 
