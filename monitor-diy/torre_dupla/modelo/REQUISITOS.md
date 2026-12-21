@@ -97,7 +97,7 @@ Modelo: `torre.scad` · peças: `exportar.sh` · firmware: `../firmware_pico/`.
 | Código | Requisito | Status |
 |---|---|---|
 | G1 | A torre gira para trazer qualquer gaveta para a frente | ok: rolamento lazy susan Ø300 entre o prato fixo e a base |
-| G2 | Mangueiras e cabo não enrolam | ok: ligações no **prato fixo** (atrás); o feixe sobe pelo centro e torce ao longo da coluna central; **batente a ±176°** (meia volta no máximo) |
+| G2 | Mangueiras e cabo não enrolam | ok: ligações no **prato fixo** (atrás); o feixe sobe pelo centro e torce ao longo da coluna do meio; **batente a ±176°** (meia volta no máximo) |
 | G3 | Não gira sozinha e fica sempre com uma gaveta na frente | ok: pino de esfera M4 em **17 encaixes** na saia do prato fixo |
 | G4 | Não dosa nem pesa com a torre fora do encaixe | ok: **reed (GP15)** + 17 ímãs; o firmware pausa e aborta depois de 2 min (`giro` mostra o estado) |
 
@@ -105,8 +105,8 @@ Modelo: `torre.scad` · peças: `exportar.sh` · firmware: `../firmware_pico/`.
 Tudo com **pares de fendas para abraçadeira de nylon de 2,5 mm** impressos nas peças.
 | Código | Requisito | Status |
 |---|---|---|
-| M1 | Ligações de trás até o centro, presas | ok: **calha** no prato fixo (2 paredes + 5 pares de fendas) e **poste** central |
-| M2 | Feixe de serviço da base até o nível das bombas | ok: **coluna central** (3 pares de fendas a cada 30 mm) → **canaleta** sob o deck (4 pares) → furo no deck |
+| M1 | Ligações de trás até o centro, presas | ok: **calha** no prato fixo (2 paredes + 5 pares de fendas) e **poste** do meio |
+| M2 | Feixe de serviço da base até o nível das bombas | ok: **coluna do meio** (3 pares de fendas a cada 30 mm) → **canaleta** sob o deck (4 pares) → furo no deck |
 | M3 | Fios de 12 V, agitadores e vazamento até a coroa | ok: **chaminé** vertical (U, 5 pares de fendas), entre o cassete de trás e o seguinte; fendas nas nervuras da base para os fios dos agitadores |
 | M4 | 17 mangueiras de entrada no deck | ok: pares de fendas no deck em volta (R106) |
 | M5 | 20 mangueiras de saída organizadas | ok: **anel-guia** com 20 sulcos em cima da câmara; a mangueira entra de pressão |
@@ -201,11 +201,11 @@ O que mudou para chegar lá:
   da porta terminam abertos. Rasgos com paredes de 1,0 mm e um friso por dentro, e o acrílico 0,4 mm para dentro (Ø277,6).
   Os pinos da coroa passaram para a coroa.
 - **Base de cabeça para baixo:** o tampo atravessava 40 mm no ar entre as nervuras. A gola saiu: agora é a luva da coluna
-  central, assentada no tampo com silicone. A parede do chanfro tem 3,5 mm até a mesa (antes começava 2,5 mm no ar), e as
+  do meio, assentada no tampo com silicone. A parede do chanfro tem 3,5 mm até a mesa (antes começava 2,5 mm no ar), e as
   passagens dos cabos dos agitadores são em losango.
 - **Gaveta:** a cauda virou rabo de andorinha e as abas do trilho são a 45° (antes era um balanço de 2,2 mm que comia a folga
   de 0,25). A travessa ficou em 2 cunhas. O berço desce rente à cauda (começava 0,25 mm no ar), e a borda do fundo acompanha a cunha.
-- **Colunas:** impressas deitadas. Os parafusos da coluna central passaram para R24, com orelha de Ø8 (a cabeça cortava a luva).
+- **Colunas:** impressas deitadas. Os parafusos da coluna do meio passaram para R24, com orelha de Ø8 (a cabeça cortava a luva).
 - **Prato:** o setor de trás desce 2 mm inteiro (era só um reforço, e o resto ficava 2 mm no ar). Saia de 16,5 mm. O encaixe
   do pino de esfera ficou mais raso (deixava 0,1 mm de saia). A calha começa em R23,5.
 - **Mísulas a 45°:** dobradiça de baixo, batente da porta, alça e apoio do conector do cassete, presilha do braço, pés dos

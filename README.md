@@ -15,9 +15,8 @@ https://ddpp5w7a9pa7e.cloudfront.net
 | `autoreeflab/cad/c6_fluorescencia/` | Fluorímetro | amônia (OPA) e clorofila |
 | `autoreeflab/cad/c5_microscopio/` | Microscopia de fluxo | plâncton e microalgas (OpenFlexure + lâmina de fluxo) |
 | `autoreeflab/cad/c7_cameras/` | Câmeras | fotos dos corais sempre com a mesma luz e o mesmo cartão de cor |
-| `autoreeflab/cad/c8_central/` | Central de energia | nobreak de 24 V (DRS-480-24) com bateria LiFePO4 de 100 Ah, relé de segurança por fio, Pico W dos avisos; modelo em `modelo/c8.scad` |
-| `autoreeflab/cad/c9_tela/` | Tela touch | Raspberry Pi 5 com SSD atrás de uma tela de 7" (o app, funciona sem internet); modelo em `modelo/c9.scad` |
-| `autoreeflab/software/firmware/` | Firmware | MicroPython dos instrumentos (Raspberry Pi Pico W) |
+| `autoreeflab/cad/c8_energia/` | Caixa de energia | nobreak de 24 V (DRS-480-24) com bateria LiFePO4 de 100 Ah, fonte reserva, relé de segurança por fio, laço de vazamento e o Pico W dos avisos; modelo em `modelo/c8.scad` |
+| `autoreeflab/software/firmware/` | Firmware | MicroPython dos instrumentos (Raspberry Pi Pico W); a torre é standalone: portal de configuração próprio (rede `AutoReefLab-XXXX`), protocolos executados na própria torre e envio direto à nuvem |
 
 Cada pasta de instrumento tem um `LEIAME.md` com as peças, os parafusos, a ordem de montagem, a lista de compras e o que foi
 conferido. As pastas mantêm os mesmos caminhos relativos do projeto original, então os `.scad` abrem direto.
@@ -32,6 +31,9 @@ conferido. As pastas mantêm os mesmos caminhos relativos do projeto original, e
   Os `.sc` maiores que 3 MB estão no pacote de download do site.
 - **Verificadores da torre** (Python com numpy e manifold3d): `validar_juntas.py` (peças presas, interferência, parafusos,
   mangueiras, giro), `acesso_chave.py` (a chave alcança cada parafuso) e `imprimibilidade.py` (imprime sem suporte).
+- **Firmware:** ver `autoreeflab/software/firmware/README.md`. `pc.py` roda a torre inteira no PC (CPython, HAL falsa).
+  Os testes (`pytest`) conferem cada mensagem e evento com o contrato 2.0 (`autoreeflab/software/contract/`, schemas e
+  `validate.py`), que não está neste repositório; sem ele os testes não rodam daqui.
 
 ## Licenças
 

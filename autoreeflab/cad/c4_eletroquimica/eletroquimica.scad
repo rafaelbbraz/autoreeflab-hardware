@@ -66,8 +66,8 @@ module eletrodos() translate([CEL_X, 220 + EST[1] / 2, 20]) {
 }
 
 // --------------------------------------------------------------- V4 (usuário, 05/12): caixa da eletrônica no sump
-// A coleta (C1) saiu, e a eletrônica que ia na caixa dela vem para cá. O sump fica a ~3,2 m da central (mais que o USB),
-// então um Pico W fala por Wi-Fi, como as torres. A caixa pendura no vidro do sump, POR FORA, ao lado do suporte, com o
+// A coleta (C1) saiu, e a eletrônica que ia na caixa dela vem para cá. Um Pico W fala por Wi-Fi direto com o
+// Core, como as torres. A caixa pendura no vidro do sump, POR FORA, ao lado do suporte, com o
 // mesmo gancho em U. Dentro: Pico W (51 × 21, datasheet) + 2 placas isoladas ISCCB-2 com EZO-pH e EZO-ORP (ESTIMADO
 // 40 × 30 cada: conferir as compradas) + 2 prensa-cabos para os BNC. Calibração: sem copos; a célula T da torre
 // corrige a sonda do sump (doc 08).

@@ -5,3 +5,5 @@ r18g (`../torre/`), nem a cópia `../torre_tc/`, nem as torres T e C. Também a 
 ele escolher o layout.
 
 Estudo de layouts: `layouts.py` → `img/layouts.svg` / `.png`.
+
+**Eletrônica da coroa (D5, 19/12/2026):** 5 placas perfuradas 7 × 9 (1 da frente + 4 de par). Montagem e mapa: `placas.html`.

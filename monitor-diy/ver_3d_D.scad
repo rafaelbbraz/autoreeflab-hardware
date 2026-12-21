@@ -10,7 +10,7 @@
 //   OMBRO (174)         número e cor de cada canal
 //   BOMBAS (174–330)    5 cassetes de 4 minis em volta da câmara; acrílico fumê e porta na frente; bandeja de gota
 //   COROA (330–380)     eletrônica (Pico W, 3 MCP23017, 10 DRV8833); sai inteira; tampa das sondas no centro
-//   FIOS E TUBOS        calha e poste no prato fixo → coluna central (o feixe torce aqui ao girar) → canaleta sob o deck →
+//   FIOS E TUBOS        calha e poste no prato fixo → coluna do meio (o feixe torce aqui ao girar) → canaleta sob o deck →
 //                       chaminé até a coroa; fendas no deck, anel-guia das saídas, presilha nas gavetas; tudo com fendas
 //                       para abraçadeira de nylon 2,5 mm
 //
@@ -40,12 +40,12 @@ mostrar_coroa      = true;   // módulo da coroa (piso, casca, tampa das sondas,
 mostrar_eletronica = true;   // placa em anel com o Pico W e os módulos
 mostrar_acrilico   = true;   // faixa e porta de acrílico fumê
 mostrar_mangueiras = true;   // mangueiras (cor do canal), cabo de 12 V, fios de serviço e chicotes das minis
-mostrar_caminhos   = true;   // coluna central, canaleta, chaminé dos fios, anel-guia das saídas (com fendas de abraçadeira)
+mostrar_caminhos   = true;   // coluna do meio, canaleta, chaminé dos fios, anel-guia das saídas (com fendas de abraçadeira)
 mostrar_fixadores  = false;  // r18f: os 159 parafusos M3 (cinza) e os insertos de latão (dourado)
 
 // ======================= PEÇA PARA IMPRIMIR =======================
 PECA = "";   // "" = montagem; ou o nome de uma peça (base_setor, piso_setor, coluna, berco_30, berco_60, braco_30, braco_60,
-             // prato_setor, poste_fixo, coluna_central, canaleta, chamine, guia_saidas, ombro_setor, deck_metade, tambor_setor, cassete, trilho_cassete, coroa_terco, piso_coroa_terco, tampa_sondas, bandeja_gota)
+             // prato_setor, poste_fixo, coluna_meio, canaleta, chamine, guia_saidas, ombro_setor, deck_metade, tambor_setor, cassete, trilho_cassete, coroa_terco, piso_coroa_terco, tampa_sondas, bandeja_gota)
 INST = 0;         // cópia da peça (com MONTADA = true: a cópia INST no lugar, para torre/validar_juntas.py)
 MONTADA = false;
 MARCO = false;    // r18g: com PECA, troca a peça por 4 cubinhos no MUNDO (o imprimibilidade.py acha a orientação de impressão)

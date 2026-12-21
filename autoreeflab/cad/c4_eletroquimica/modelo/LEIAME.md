@@ -10,7 +10,7 @@ borda de cima do vidro do sump, na face de fora; x para dentro do sump, y ao lon
 
 ## O que é (decisão do usuário)
 Só **sondas fixas no sump** (pH, ORP, temperatura) num suporte pendurado no vidro, e uma **caixa de eletrônica**
-pendurada **por fora** do vidro, ao lado: Raspberry Pi Pico W (Wi-Fi até a central, ~3,2 m) + Atlas EZO-pH, EZO-ORP e
+pendurada **por fora** do vidro, ao lado: Raspberry Pi Pico W (Wi-Fi da casa, direto para a nuvem) + Atlas EZO-pH, EZO-ORP e
 EZO-RTD, cada uma no seu carrier isolado ISCCB-2. Sem calibração aqui (outro equipamento calibra).
 
 **Mudança em relação ao pedido:** a sonda de temperatura escolhida é a **Atlas Micro PT-1000**, a única das opções
@@ -158,7 +158,7 @@ Uso dos verificadores: `./exportar.sh` primeiro (gera `stl/`), depois `validar_j
 | Cordão de silicone Ø2 | — | — | 0,6 m | ESTIMADO |
 | Tubo de silicone 3 × 5 (luvas) | — | — | 3 × 30 mm | ESTIMADO |
 | Arruela de silicone Ø12 × Ø6,35 × 1 | — | cortar de folha | 1 | ESTIMADO |
-| Cabo 2 × 0,5 mm² (24 V, até a central) | — | Ø5 | ~3,5 m | ESTIMADO |
+| Cabo 2 × 0,5 mm² (24 V, até a fonte) | — | Ø5 | ~3,5 m | ESTIMADO |
 | PETG | — | — | ~315 g | — |
 
 Não comprado nada; não instalado nada.

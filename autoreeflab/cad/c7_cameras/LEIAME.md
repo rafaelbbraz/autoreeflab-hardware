@@ -23,8 +23,7 @@ A lente fica a 60 mm do vidro, de 12 mm, e o aquário tem 500 mm de fundo e 1840
 250 mm do vidro ficam ~125 mm descobertos em cada ponta do aquário, aceitável para acompanhar corais.
 
 ## Cada unidade
-- **Câmera + Pi Zero 2 W** numa caixa de PETG. A central de visão fica na bancada seca (B3), longe demais para o cabo de
-  fita, então a Zero manda a imagem pela rede.
+- **Câmera + Pi Zero 2 W** numa caixa de PETG. A Zero manda a imagem pelo Wi-Fi da casa direto ao Core.
 - **Capuz preto** em pirâmide, da lente até o vidro, com **espuma EPDM** na borda: mata o reflexo da sala no vidro.
 - **Abraçadeira** para o tubo de alumínio que desce do teto (braço do teto, planta B3). Nada fica preso no aquário.
 - **Cartão de cor submerso** num porta-cartão por dentro do vidro, preso por ímã (como um limpador magnético), no canto

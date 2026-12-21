@@ -375,10 +375,10 @@ module placa_drivers(suportes = true, tipos = ["p40", "p40", "mini", "mini", "mi
   }
 }
 
-// placa central: placa perfurada 100 × 70 com o Pico W, 2 × MCP23017 (EN1–EN20), step-down 24 → 5 V, NAU7802 e os 2 carriers
+// placa principal: placa perfurada 100 × 70 com o Pico W, 2 × MCP23017 (EN1–EN20), step-down 24 → 5 V, NAU7802 e os 2 carriers
 // isolados dos EZO (pH, EC). Placa impressa 140 × 110 × 3 presa na parede de trás. Mesmo sistema da placa de drivers.
 PC = [140, 3, 110];
-module placa_central(componentes = true) {
+module placa_principal(componentes = true) {
   color("#3b3f44") difference() {
     translate([-PC[0]/2, -PC[1], 0]) cube(PC);
     for (x = [-PC[0]/2 + 6, PC[0]/2 - 6], z = [6, PC[2] - 6]) translate([x, -PC[1] - 1, z]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = PC[1] + 2, $fn = 16);

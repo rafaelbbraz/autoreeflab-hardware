@@ -31,7 +31,7 @@ def pecas():
           ("Pés de borracha", "for (a = [0:60:300]) translate(pol(R1 - 26, a, -3)) cylinder(d = 24, h = 3, $fn = 40);", "#111111", None),
           ("Bocais de trás", "for (p = PORTAS_TRAS) color(p[2]) translate(pol(R1 - 1, p[0], 9)) rotate([0, 90, p[0]]) cylinder(d = p[1] - 1, h = 4, center = true, $fn = 32);", None,
            {"#222222": "12 V", "#2e86de": "amostra", "#dfe6e9": "RO", "#7f8c8d": "descarte"}),
-          ("Poste central", "poste_central();", C_CASCA, None),
+          ("Poste do meio", "poste_meio();", C_CASCA, None),
           ("Feixe no prato fixo", "feixe_fixo();", None, {"#1b1b1b": "12 V", "#2e86de": "amostra", "#dfe6e9": "RO", "#7f8c8d": "descarte"})]
     # ---------------- base que gira
     P += [("Base giratória", G + " base_sem_cor();", C_ESC, None),
@@ -59,7 +59,7 @@ def pecas():
                {C_PLACA: "placa", C_LUZ: "faixa", "#f2f2f2": "conector", "#f5f5f0": "engates", "#c9ccd0": "minis (cabeça)", "#b0a07a": "minis (motor)",
                 "#e7e7e7": "minis (tampa do motor)", "#f4f4f4": "minis (rotor)", "#f1f1f1": "minis (mangueira)", "#c0392b": "fios +", "#111111": "fios −"})]
     P += [("Câmara", G + " camara_torre();", None, {C_ESC: "cilindro escuro"}),
-          ("Coluna central", G + " coluna_central();", C_CASCA, None),
+          ("Coluna do meio", G + " coluna_meio();", C_CASCA, None),
           ("Canaleta", G + " canaleta();", C_CASCA, None),
           ("Chaminé dos fios", G + " chamine();", C_PLACA, None),
           ("Anel-guia das saídas", G + " guia_saidas();", C_CASCA, None),

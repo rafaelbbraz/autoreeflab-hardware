@@ -153,7 +153,7 @@ module tampa() {
       cylinder(d = F_OD + 6, h = T_H);                  // chapéu (2 mm acima da boca)
       for (a = PIL_A) rotate(a) hull() { cylinder(d = 10, h = 4); translate([PIL_R, 0, 0]) cylinder(d = 8, h = 4); }   // orelhas dos pilares
     }
-    // 14 portas em anel + 1 central (descarte até o fundo)
+    // 14 portas em anel + 1 no centro (descarte até o fundo)
     for (j = [0:N_PORT-2]) translate([each porta_xy(j), -9]) cylinder(d = od_canal(PORTAS[j]) + 0.3, h = 30, $fn = 16);
     translate([each porta_xy(N_PORT-1), -9]) cylinder(d = 3, h = 30, $fn = 16);       // respiro
     translate([0, 0, -9]) cylinder(d = od_canal(3) + 0.3, h = 30, $fn = 16);              // descarte

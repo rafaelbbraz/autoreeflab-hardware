@@ -2,7 +2,7 @@
 // Substitui o rascunho de blocos (../eletroquimica.scad, que agora só chama este arquivo no mod_c4()).
 //
 // DECISÃO DO USUÁRIO: só sondas FIXAS no sump (pH, ORP e temperatura) num suporte pendurado no vidro, e uma CAIXA DE
-// ELETRÔNICA pendurada POR FORA do vidro, ao lado: Raspberry Pi Pico W (Wi-Fi até a central, ~3,2 m) + Atlas EZO-pH,
+// ELETRÔNICA pendurada POR FORA do vidro, ao lado: Raspberry Pi Pico W (Wi-Fi direto ao Core) + Atlas EZO-pH,
 // EZO-ORP e EZO-RTD, cada uma no seu carrier isolado ISCCB-2 (Gen 2). Sem calibração aqui (outro equipamento calibra).
 //
 // REGRA DE MATERIAIS (recife): no que toca água, respingo ou névoa salina só entra PETG, silicone, nylon (PA 6.6), vidro,
@@ -121,7 +121,8 @@ GC_Y = [Y_CX0 + PAR + 52.5 - 30, Y_CX0 + PAR + 52.5 + 30];   // gancho da caixa 
 GC_ZB = -90;
 
 // ======================= CORES =======================
-C_PETG = "#2f6f73"; C_PETG2 = "#3f8f93"; C_TAMPA = "#cfd8dc"; C_NYLON = "#ece6d6"; C_INOX = "#c0c6cc"; C_LATAO = "#c9a227";
+C_OSSO = "#dcd6c8"; C_GRAF = "#2b2f2e"; C_DET = "#2f6f73";   // LOOP 115 (usuário, 11/12): paleta dos equipamentos: casco osso, estrutura grafite, verde só de detalhe (era C_PETG #2f6f73 / C_PETG2 #3f8f93)
+C_PETG = C_GRAF; C_PETG2 = C_OSSO; C_TAMPA = "#cfd8dc"; C_NYLON = "#ece6d6"; C_INOX = "#c0c6cc"; C_LATAO = "#c9a227";
 C_SILICONE = "#e8e2c8"; C_CABO = "#161616"; C_PCB_ATLAS = "#5b2a86"; C_PICO = "#1e7d3a"; C_REG = "#1d4fa0"; C_PRENSA = "#7d848a";
 
 // ======================= UTILIDADES =======================
@@ -457,13 +458,13 @@ module c4_conjunto(com_vidro = true) {
   color(C_NYLON) for (k = [0:3]) translate([-20 * EXP, 0, 0]) trava_vidro(k);
   for (k = [0:2]) { translate([0, 0, -30 * EXP]) prensa_m16(k); luva_sma(k); }
   translate([0, 0, -30 * EXP]) prensa_m12();
-  color(C_PETG) gancho_sondas();
-  translate([0, 0, 15 * EXP]) color(C_PETG2) regua();
-  translate([0, 0, 35 * EXP]) color(C_PETG2) tampa_regua();
-  translate([-15 * EXP, 0, 10 * EXP]) color(C_PETG2) presilha();
-  translate([0, 0, -25 * EXP]) color(C_PETG2) haste();
-  color(C_PETG) gancho_caixa();
-  translate([-15 * EXP, 0, 0]) color(C_PETG) caixa();
+  color(C_GRAF) gancho_sondas();
+  translate([0, 0, 15 * EXP]) color(C_OSSO) regua();
+  translate([0, 0, 35 * EXP]) color(C_OSSO) tampa_regua();
+  translate([-15 * EXP, 0, 10 * EXP]) color(C_GRAF) presilha();
+  translate([0, 0, -25 * EXP]) color(C_GRAF) haste();
+  color(C_GRAF) gancho_caixa();
+  translate([-15 * EXP, 0, 0]) color(C_OSSO) caixa();
   if (mostrar_tampa) translate([-120 * EXP, 0, 0]) { color(C_TAMPA) tampa_caixa(); cordao(); }
   if (com_vidro && mostrar_vidro) color("#bfe3ea", 0.3) vidro();
   if (com_vidro && mostrar_agua) agua();
@@ -473,11 +474,11 @@ module c4_conjunto(com_vidro = true) {
 module meia_s() intersection() { children(); translate([X_S, -500, -500]) cube([500, 1000, 1000]); }
 module c4_corte() {
   meia_s() { sonda_ph(); sonda_orp(); sonda_temp(); porca_pt1000(); arruela_pt1000(); oring_12(0); oring_12(1); oring_18(); }
-  color(C_PETG) meia_s() gancho_sondas(); color(C_PETG2) meia_s() regua(); color(C_PETG2) meia_s() tampa_regua();
-  color(C_PETG2) meia_s() haste();
+  color(C_GRAF) meia_s() gancho_sondas(); color(C_OSSO) meia_s() regua(); color(C_OSSO) meia_s() tampa_regua();
+  color(C_GRAF) meia_s() haste();
   for (c = [0:2]) { isccb2(c); sma_sonda(c); } pico_w(); regulador();
   for (k = [0:2]) { prensa_m16(k); luva_sma(k); } prensa_m12();
-  color(C_PETG) gancho_caixa(); color(C_PETG) caixa();
+  color(C_GRAF) gancho_caixa(); color(C_OSSO) caixa();
 }
 // ponto de entrada para a cena do laboratório (C9): sem vidro e sem água (a cena tem o sump)
 module c4_modelo() c4_conjunto(false);

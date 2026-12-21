@@ -650,7 +650,7 @@ module c6_corte() {
   color(C_PRETO2) meia() espacador_opa(); color(C_PRETO2) meia() espacador_chl();
   meia() filtro_ex_uv(); meia() filtro_ex_azul(); meia() filtro_em_opa(); meia() filtro_em_chl();
   color("#9fd3ea") meia() cubeta(); rubi();
-  color(C_PETG) intersection() { base(); translate([CCX - 45, CCY - 45, -1]) cube([90, 90, 30]); }
+  color(C_ESC) intersection() { base(); translate([CCX - 45, CCY - 45, -1]) cube([90, 90, 30]); }   // LOOP 132: a base é grafite como no conjunto (era o verde-água antigo)
   // feixes (só desenho): excitação e emissão
   color("#b48cff") translate(PB(0, 0, 0)) rotate([0, 90, 0]) cylinder(d = 0.6, h = 16);
   color("#4d8dff") translate(PB(180, 0, 0)) rotate([0, -90, 0]) cylinder(d = 0.6, h = 14.5);

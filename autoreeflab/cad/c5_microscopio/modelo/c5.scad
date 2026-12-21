@@ -4,7 +4,7 @@
 // O QUE FAZ (decisão do usuário, V6): microscopia de fluxo 100 % automática. A mini da AMOSTRA puxa água do sump (PTFE
 // 1/16") e enche a célula de fluxo na mesa do microscópio; a mini PARA (a peristáltica fecha a mangueira: o fluxo para);
 // o OpenFlexure foca sozinho (autofoco do software dele) e fotografa campos ao longo do canal; volume de cada campo =
-// área do campo × altura do canal (conhecida) → células/mL. A IA roda na central de visão. Depois o RO lava a célula e o
+// área do campo × altura do canal (conhecida) → células/mL. A IA roda no Core, na nuvem. Depois o RO lava a célula e o
 // DESCARTE puxa tudo para a bombona (nada volta ao sump). Saiu a câmara de Utermöhl e a Sedgewick-Rafter do rascunho.
 //
 // BASE: OpenFlexure Microscope v7, versão RMS motorizada (CERN-OHL-S-2.0), peças OFICIAIS geradas pelos .scad do projeto

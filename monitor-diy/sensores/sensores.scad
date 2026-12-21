@@ -317,7 +317,7 @@ module ventoinha_2510(imas = true, fios = 25) {
   fio([[-12.5, 9.8, 2.5], [-12.5 - fios, 9.8, 2.5]], 1.0, "#c0392b");
   fio([[-12.5, 10.8, 2.5], [-12.5 - fios, 10.8, 2.5]], 1.0, "#111");
 }
-// barra agitadora de PTFE (cilíndrica, com anel central de pivô nas maiores). ORIGEM = centro, deitada em x, apoiada em z = 0.
+// barra agitadora de PTFE (cilíndrica, com anel do centro de pivô nas maiores). ORIGEM = centro, deitada em x, apoiada em z = 0.
 module barra_ptfe(L = 10, D = 3) {
   color("white") translate([0, 0, D/2]) {
     rotate([0, 90, 0]) hull() for (s = [-1, 1]) translate([0, 0, s * (L/2 - D/2)]) sphere(d = D, $fn = 20);

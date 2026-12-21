@@ -30,7 +30,7 @@ ETAPAS = [
     dict(passo="2.2 poste", pecas=["poste_fixo"], grupos=["poste-prato"]),
     dict(passo="2.3a trava na base (bancada, base de cabeça para baixo)", bancada=["base_setor_", "trava_giro"], grupos=["trava-base"]),
     dict(passo="2.3b base no rolamento (por baixo, pelos furos do prato)", pecas=["base_setor_", "trava_giro"], grupos=["rolamento-base"], calco=True),
-    dict(passo="2.4 coluna central", pecas=["coluna_central"], grupos=["coluna central-base"]),
+    dict(passo="2.4 coluna do meio", pecas=["coluna_meio"], grupos=["coluna do meio-base"]),
     dict(passo="2.5a colunas no setor do piso (bancada)", bancada=["piso_setor_", "coluna"], grupos=["coluna-piso"]),
     dict(passo="2.5b setores do piso na base", pecas=["piso_setor_", "coluna"], grupos=["piso-base"]),
     dict(passo="3.1 ombro nas colunas (de dentro, antes do deck)", pecas=["ombro_setor_"], grupos=["ombro-coluna"]),

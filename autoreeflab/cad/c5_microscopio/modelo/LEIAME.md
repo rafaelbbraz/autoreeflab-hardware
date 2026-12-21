@@ -19,7 +19,7 @@ Microscopia de **fluxo**, 100 % automática:
 1. A mini da **amostra** puxa água do sump (PTFE 1/16") e enche a célula de fluxo pelo coletor.
 2. A mini **para**. A peristáltica fecha a mangueira, então o fluxo para na hora.
 3. O OpenFlexure **foca sozinho** (autofoco do software dele) e fotografa campos ao longo do canal.
-4. Volume de cada campo = área do campo × altura do canal (conhecida) → **células/mL**. A IA roda na central de visão.
+4. Volume de cada campo = área do campo × altura do canal (conhecida) → **células/mL**. A IA roda no Core, na nuvem.
 5. O **RO** lava a célula; a mini do **descarte** puxa tudo para a bombona. Nada volta ao sump.
 
 Saíram a câmara de Utermöhl e a Sedgewick-Rafter do rascunho (e o adaptador e a capa dele).
@@ -251,7 +251,8 @@ optica.py                     → RESULTADO: ÓPTICA OK
 | Célula de fluxo, canal 0,2 mm, Luer | ibidi | µ-Slide I 0.2 Luer #80166 | 1 (+ reserva) | [manual](https://ibidi.com/img/cms/downloads/in/IN_801XX_I_luer.pdf) |
 | Conector Luer macho com trava → barb 1/16" | Nordson | MTLL210-1 (nylon) | 2 | [Nordson](https://fluid-components.nordsonmedical.com/shop/fluid-components/Luer%20Fitting/MTLL210-1) |
 | Tê barbado 1/16" | Nordson | T210-1 (nylon) | 1 | [barb-styles.pdf](https://fluid-components.nordsonmedical.com/files/fluid-components-nordsonmedical-com/Technical%20Information/Barb%20Information/barb-styles.pdf) |
-| Objetiva RMS plano 20×/0,40, 160/0,17, parfocal 45 | — | (especificação do OF) | 1 | [OF](../../../_referencias/openflexure/docs/parts/optics/microscope-objective.md) |
+| Objetiva RMS plano 20×/0,40, 160/0,17, parfocal 45 (conferir no anúncio: "160/0,17", **não** "∞"; rosca RMS 20,32 mm; conjugada 195, não 185; Plan ou Semi-Plan) | — | (especificação do OF) | 1 | [ML](https://lista.mercadolivre.com.br/objetiva-microscopio-20x-160-plan) · [AE](https://pt.aliexpress.com/w/wholesale-plan-achromatic-objective-20x-160-rms.html) · [OF](../../../_referencias/openflexure/docs/parts/optics/microscope-objective.md) |
+| Lente de tubo: dupla acromática colada, f 50 mm, Ø12,7 (aceita 12,5–13) | Thorlabs ou equivalente | AC127-050-A | 1 | [AE](https://pt.aliexpress.com/w/wholesale-achromatic-doublet-lens-12.7mm-50mm.html) · [Thorlabs](https://www.thorlabs.com/thorproduct.cfm?partnumber=AC127-050-A) · [OF](https://build.openflexure.org/openflexure-microscope/master/parts/optics/tube_lens.html) |
 | Mini DC peristáltica | (a das torres) | mini8, AliExpress | 3 | `monitor-diy/modulo_bombas.scad` |
 | Frasco âmbar Boston 60 mL | — | — | 1 | `monitor-diy/frascos.scad` |
 | Ponte H dupla | Pololu | DRV8833 #2130 | 2 | [specs](https://www.pololu.com/product/2130/specs) |
@@ -261,7 +262,7 @@ optica.py                     → RESULTADO: ÓPTICA OK
 | União reta barbada | — | ESTIMADO (como a torre) | 6 | — |
 | Mangueira de silicone 1,6 × 3,2 | — | — | ~1,2 m | — |
 | Tubo PTFE 1/16" × 0,8 (amostra) | — | — | até o sump | — |
-| Cabo 2 × 0,5 mm² (24 V) | — | — | até a central | ESTIMADO |
+| Cabo 2 × 0,5 mm² (24 V) | — | — | até a fonte de 24 V | ESTIMADO |
 | Cabo da gaveta (2 × 0,5 mm² + 8 × 26 AWG) + conector fêmea 2 × 20 | — | — | ~0,4 m | ESTIMADO |
 | Placa perfurada 60 × 36 + barras de pino | — | — | 1 | — |
 | Inserto de latão M3 | ruthex | RX-M3x5,7 | 27 | (o da torre) |

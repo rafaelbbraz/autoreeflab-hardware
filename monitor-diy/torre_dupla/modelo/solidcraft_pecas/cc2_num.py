@@ -1,4 +1,4 @@
-# conta independente da coluna central: anéis exatos + orelhas, fendas e escareados por integração local (h 0,005)
+# conta independente da coluna do meio: anéis exatos + orelhas, fendas e escareados por integração local (h 0,005)
 import numpy as np, math
 tubo=math.pi*(21.5**2-19**2)*122; luva=math.pi*(22.5**2-19**2)*6.0+math.pi*(22.5**2-21.5**2)*0.01   # luva de 22 a 28,01: o anel r 21,5…22,5 passa 0,01 do começo do tubo
 h=0.005; pol=lambda r,a:(r*math.cos(math.radians(a)),r*math.sin(math.radians(a)))

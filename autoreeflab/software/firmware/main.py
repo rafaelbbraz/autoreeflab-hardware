@@ -1,49 +1,63 @@
-# main.py — entrada no Raspberry Pi Pico W (MicroPython). Copiar junto com a pasta arl/ e um config_local.py
-# (ver config_local_exemplo.py e o README). Sem config_local.py, não liga nada e avisa no REPL.
-import utime
-from arl import inicio
-from arl.hal_pico import HalPico
-from arl.wifi import WiFi, TransporteWiFi
-
+# main.py — entry point on the Raspberry Pi Pico W (MicroPython). Copy it together with the arl/ folder.
+# Without config_local.py (a tower straight from the box) the Pico is a STANDALONE tower: setup portal on its own
+# access point the first time, then it runs its schedules and talks to the Core over HTTPS (arl/standalone.py).
+# config_local.py is optional: INSTRUMENT ("tower" | "alerts" for the power box alerts Pico) and CORE_URL (default
+# Core address shown in the portal). A CA certificate in DER as ca.der makes the HTTPS client verify the Core.
 try:
     import config_local as L
 except ImportError:
     L = None
-    print("AutoReefLab: falta config_local.py (INSTRUMENTO, WIFI_SSID, WIFI_SENHA); nada foi ligado")
 
-def avisos(L):
-    """T210: o Pico W dos avisos da central de energia (arl/avisos.py): lê os 4 sinais, manda para a tela e, com a
-    tela calada e alarme ativo, vai pelo Wi-Fi da casa direto para a nuvem."""
+
+def alerts(L):
+    """T210: the power box alerts Pico W (arl/alerts.py): reads the signals and sends them to the cloud over the
+    home Wi-Fi."""
     import network
     from machine import Pin, WDT, UART
-    from arl import tempo
-    from arl.avisos import Avisador
-    from arl.avisos_rede import para_tela, para_nuvem, trocar_rede
-    from arl.config_avisos import Avisos as C
+    from arl import clock
+    from arl.alerts import Alerter
+    from arl.alerts_net import to_cloud, connect_wifi
+    from arl.alerts_config import Alerts as C
     from arl.drs_modbus import DRS
-    pinos = {p: Pin(p, Pin.IN) for p, _ in C.SINAIS.values()}        # pull-up externo de 2,2 kΩ (T171)
+    pins = {p: Pin(p, Pin.IN) for p, _ in C.SIGNALS.values()}        # external 2.2 kΩ pull-up (T171)
     wlan = network.WLAN(network.STA_IF); wlan.active(True)
-    rede = trocar_rede(wlan, {"lab": (L.WIFI_SSID, L.WIFI_SENHA), "casa": (L.CASA_SSID, L.CASA_SENHA)}, tempo.agora, tempo.desde, tempo.dormir)
-    rede("lab")
-    av = Avisador(C, ler=lambda p: pinos[p].value(), para_tela=para_tela(L.TELA_HOST, getattr(L, "PORTA_AVISOS", 7071), C.DEV),
-                  para_nuvem=para_nuvem(L.NUVEM_URL, L.NUVEM_TOKEN, C.DEV), rede=rede,
-                  bateria=DRS(UART(C.RS485_UART, C.RS485_BAUD, tx=Pin(C.RS485_TX), rx=Pin(C.RS485_RX), timeout=10),
-                              None if C.RS485_DIR is None else Pin(C.RS485_DIR, Pin.OUT, value=0), dormir=tempo.dormir).ler)    # T218
+    connect_wifi(wlan, L.WIFI_SSID, L.WIFI_PASSWORD, clock.now, clock.since, clock.sleep)
+    cloud = to_cloud(L.CLOUD_URL, L.CLOUD_TOKEN, C.DEV)
+    al = Alerter(C, read=lambda p: pins[p].value(), to_cloud=cloud,
+                 battery=DRS(UART(C.RS485_UART, C.RS485_BAUD, tx=Pin(C.RS485_TX), rx=Pin(C.RS485_RX), timeout=10),
+                             None if C.RS485_DIR is None else Pin(C.RS485_DIR, Pin.OUT, value=0), sleep=clock.sleep).read)    # T218
     wdt = WDT(timeout=C.WDT_MS)
-    print("AutoReefLab avisos: lendo", ", ".join(C.SINAIS))
+    print("AutoReefLab alerts: reading", ", ".join(C.SIGNALS))
+    last_join = clock.now()
     while True:
-        t0 = tempo.agora()
-        av.passo()
+        t0 = clock.now()
+        if not wlan.isconnected() and clock.since(last_join) >= 30000:
+            wlan.connect(L.WIFI_SSID, L.WIFI_PASSWORD)     # no waiting here (watchdog); the Alerter resends every RESEND_MS
+            last_join = clock.now()
+        al.step()
         wdt.feed()
-        tempo.dormir(C.LEITURA_MS - tempo.desde(t0))
+        clock.sleep(C.READ_MS - clock.since(t0))
 
 
-if L is not None and getattr(L, "INSTRUMENTO", "") == "avisos":
-    avisos(L)
-elif L is not None:
-    cfg = inicio.config(L.INSTRUMENTO)
-    hal = HalPico(cfg)
-    wifi = WiFi(L.WIFI_SSID, L.WIFI_SENHA, getattr(L, "NOME", "arl-" + cfg.DEV))
-    nucleo = inicio.montar(cfg, hal, TransporteWiFi(wifi, getattr(L, "PORTA", 7070)))
-    print("AutoReefLab", cfg.DEV, nucleo.boot)
-    nucleo.rodar()
+def standalone(L):
+    from machine import Pin
+    from arl import startup, http_client
+    from arl.hal_pico import HalPico
+    from arl.standalone import Standalone
+    cfg = startup.config(getattr(L, "INSTRUMENT", "tower"))
+    try:
+        with open("ca.der", "rb") as f:
+            http_client.set_ca(f.read())
+    except OSError:
+        pass
+    pin = getattr(cfg, "PIN_RESET_BUTTON", None)
+    button = Pin(pin, Pin.IN, Pin.PULL_UP).value if pin is not None else None
+    app = Standalone(cfg, HalPico(cfg), button_read=button, default_core_url=getattr(L, "CORE_URL", None))
+    print("AutoReefLab", app.settings.device_id, app.mode, app.core.boot)
+    app.run()
+
+
+if L is not None and getattr(L, "INSTRUMENT", "") == "alerts":
+    alerts(L)
+else:
+    standalone(L)

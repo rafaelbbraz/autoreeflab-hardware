@@ -16,7 +16,7 @@ Renderizar com `--backend=Manifold --render`.
 
 ## O que é (V7, validado pelo usuário)
 - **Câmera:** Raspberry Pi Camera Module 3 **Wide** (102° × 67°, 120° na diagonal, foco de 5 cm ao infinito).
-- **Computador:** Pi Zero 2 W em cada câmera. Manda a imagem pela rede Wi-Fi até a central de visão.
+- **Computador:** Pi Zero 2 W em cada câmera. Manda a imagem pelo Wi-Fi da casa direto ao Core.
 - **Capuz preto** de PETG com espuma EPDM até o vidro: mata o reflexo da sala.
 - **Montagem:** abraçadeira no tubo de alumínio horizontal que pende do teto (o tubo da cena C9). Nada fica preso no
   aquário, menos a cápsula do cartão e o botão de ímã.
@@ -38,7 +38,7 @@ Renderizar com `--backend=Manifold --render`.
 ### Energia e rede (justificativa)
 - **24 V do trilho de lógica + regulador na caixa (Pololu D24V22F5, 5 V 2,5 A).** É a regra do doc 04: cada aparelho
   converte do trilho de 24 V e o USB só leva dados. 2,5 A é o que a Raspberry pede para a Zero 2 W.
-- **5 V por USB desde a central, não:** a 2,5 A, 2 × 3 m de fio 24 AWG (~0,5 Ω) perdem ~1,2 V. A Zero cairia abaixo de
+- **5 V por USB desde a caixa de energia, não:** a 2,5 A, 2 × 3 m de fio 24 AWG (~0,5 Ω) perdem ~1,2 V. A Zero cairia abaixo de
   4,75 V nas fotos.
 - **PoE, não:** a Zero 2 W não tem Ethernet. Seriam USB-Ethernet + splitter PoE + switch PoE, 3 peças a mais por câmera,
   só para alimentar.

@@ -1,1 +1,1 @@
-# drivers I2C (MicroPython). Cada um cita o datasheet de onde saíram endereços e registradores.
+# I2C/SPI drivers (MicroPython). Each one cites the datasheet its addresses and registers come from.

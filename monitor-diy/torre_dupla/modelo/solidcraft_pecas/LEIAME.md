@@ -33,9 +33,9 @@ fundo), e 4 M3 escareados no topo do cilindro.
   Os 0,72 a mais são reais: ver abaixo. Contra o OpenSCAD: 68,6 / 54,0 mm³ (facetamento do anel, $fn 120).
 - **Observação (corrigida no T161, anel a partir de r 91):** os 4 furos ficam em r 95 (R_CIL − 5, alinhados com os ressaltos do cilindro da câmara)
   e a boca do escareado (Ø6,9) chega a r 91,55, 0,45 além da borda de dentro do anel (r 92): o assento da cabeça do M3
-  escareado (ISO 10642, Ø6,72) fica com uma lasca aberta para o vão central. Para fechar, o anel teria de começar em
+  escareado (ISO 10642, Ø6,72) fica com uma lasca aberta para o vão do meio. Para fechar, o anel teria de começar em
   r 91 (R_CIL − 9) ou a cabeça passar a panela. Decidido: anel a partir de r 91 (ver abaixo).
-- **Corrigido no T161 (decisão: anel a partir de r 91):** `d3` (furo_central) passou a R_CIL − 9 mm no SolidCraft e o
+- **Corrigido no T161 (decisão: anel a partir de r 91):** `d3` (furo_meio) passou a R_CIL − 9 mm no SolidCraft e o
   `torre.scad` passou a `anel(R_CIL + 5, R_CIL - 9, …)`. Os sulcos já atravessavam a faixa nova (começam em R_GUIA − 2 = 88).
   Volume 56 822,62 → 60 878,29 mm³ (+4 055,67; a conta da faixa r 91–92 menos os 27 sulcos dá ~4 056,8). Agora sobram 0,55 mm
   entre a boca do escareado e a borda. Versões antigas em `_antes/`.
@@ -43,7 +43,7 @@ fundo), e 4 M3 escareados no topo do cilindro.
 ## Canaleta (T104)
 `canaleta.sc` / `.step` / `.stl`: a `canaleta()` do `../torre.scad` no referencial da peça (sem o `rotate(A_FEIXE = 90)`).
 Calha de 178 × 38,6 × 10 por baixo do deck (de Z_OMBRO − 10 a Z_OMBRO), vão do feixe de 172 × 34,6 com fundo de 2,
-gola Ø49 em volta do encaixe Ø44 na coluna central, ponta aberta (saem o 12 V e os fios), 2 orelhas com inserto M3 (M3
+gola Ø49 em volta do encaixe Ø44 na coluna do meio, ponta aberta (saem o 12 V e os fios), 2 orelhas com inserto M3 (M3
 de cima, pelo deck), 5 pares de fendas de abraçadeira no fundo e os furos Ø5 de descida do HCl e do Tris (D4).
 - **HCl:** os canais 4 e 12 têm a mesma descida (x 140,5, y −11,8): não é furo repetido por engano; o comentário do
   modelo diz que o HCl desce por um furo só e se divide num Y embaixo do deck. Aqui o furo é cortado uma vez.
@@ -106,7 +106,7 @@ ombro).
   do arco (a caixa do SolidCraft é a exata: y −192,97 = −201 sen 73,75°), ao longo dos 132 de altura.
 
 ## Poste fixo do giro (T110)
-`poste_fixo.sc` / `.step` / `.stl`: o `poste_central()` do `../torre.scad` (LISTA: "poste_fixo"). Tubo r 18 a 21 de cima do
+`poste_fixo.sc` / `.step` / `.stl`: o `poste_meio()` do `../torre.scad` (LISTA: "poste_fixo"). Tubo r 18 a 21 de cima do
 prato (z 6) até 0,5 abaixo da base que gira (z 13,5), 3 orelhas em estádio (Ø9, de r 13 a r 25, 3 de altura) com M3
 escareado a −30°, 150° e 270° (r 25), 2 fendas de abraçadeira a −120° e −60° atravessando a parede, e a entrada do feixe
 que vem da calha (D4: + HCl e Tris), aberta em cima (30 × 20: um teto não sairia sem suporte), que deixa o tubo em C.
@@ -151,8 +151,8 @@ sobre o agitador magnético.
   mm³ em cada um, 172 / 154 deles na frente em arco (parede fina de 5,5 × 130: facetamento do anel de 120 lados); no
   resto, ~10 mm³.
 
-## Coluna central (T114)
-`coluna_central.sc` / `.step` / `.stl`: a `coluna_central()` do `../torre.scad` (D4: R 21,5). Tubo do feixe (r 19 a 21,5,
+## Coluna do meio (T114)
+`coluna_meio.sc` / `.step` / `.stl`: a `coluna_meio()` do `../torre.scad` (D4: R 21,5). Tubo do feixe (r 19 a 21,5,
 de cima da gola, z 28, até a canaleta, z 150; Ø38 por dentro: 3 águas, 12 V, 4 cabos, HCl e Tris), luva em volta da gola
 da base (r 22,5, z 22 a 28,01: vedar com silicone), 3 orelhas em estádio (Ø7,5, de r 23 a 26) com M3 escareado na base,
 e 4 níveis × 3 pares de fendas de abraçadeira atravessando a parede (z 47, 77, 107, 137).
@@ -165,7 +165,7 @@ e 4 níveis × 3 pares de fendas de abraçadeira atravessando a parede (z 47, 77
 `deck_sem_cor()` do `../torre.scad`, fatiado em DECK_CORTE (−100°, −20°, 42°, 110°, 176°: 5 setores, apesar do nome
 "terço" na LISTA). Tampo Ø380,8 × 4 em cima do ombro, 7 pentes das vias (6,8 × 6, cada um com os furos Ø3,8 das vias que
 ele cobre), 22 furos Ø6 das subidas dos frascos, as 2 passagens do feixe (águas e 12 V + fios, casca de círculos), furo
-central Ø32, 5 rebaixos das aletas do tambor, 5 furos dos pés do tambor, os 16 rebaixos dos pés dos trilhos e 40 M3
+do meio Ø32, 5 rebaixos das aletas do tambor, 5 furos dos pés do tambor, os 16 rebaixos dos pés dos trilhos e 40 M3
 escareados (deck, canaleta, trilhos, chaminé, cilindro, suporte). Todos os números saíram do próprio OpenSCAD (echo).
 - **Setores:** cada um é a interseção de uma cunha com o deck inteiro (mantido como ferramenta). Os 5 somam o deck:
   99 372,31 + 78 206,86 + 84 792,54 + 81 732,08 + 105 716,04 = 449 819,83 mm³.
@@ -206,12 +206,12 @@ sobre os 2 agitadores, passagem Ø26 das mangueiras de água e 32 M3 escareados 
 `base.sc` / `.step` (base inteira + os 6 setores) e `base_setor_0.stl` … `base_setor_5.stl`: a `base_sem_cor()` do
 `../torre.scad`, fatiada de 60° em 60° a partir de BASE_A0 = 15° (imprime de cabeça para baixo, tampo na mesa). Casca oca:
 tampo de 3 (r 197), parede de 3 com chanfro embaixo (perfil revolvido), 24 nervuras radiais (r 32 a 188, a 7,5° + 15°k),
-gola do furo do feixe (anel r 30–34: gota não desce), 23 torres Ø9 dos insertos (piso, trava, rolamento, coluna central),
+gola do furo do feixe (anel r 30–34: gota não desce), 23 torres Ø9 dos insertos (piso, trava, rolamento, coluna do meio),
 caixas e bolsos dos 2 agitadores (31 □ e 27 □ × 14), furo do feixe Ø38, 48 fendas de abraçadeira nas nervuras (fios dos
 agitadores até o centro) e as passagens em losango dos cabos dos agitadores (caixas giradas 45° no eixo radial: esboço de
 losango no plano perpendicular ao raio; imprimem sem suporte), e os 23 insertos.
 - **Erro meu evitado:** a primeira versão fazia a gola como cilindro cheio menos o miolo de r 30; isso apagaria as 3
-  torres dos insertos da coluna central (r 26). Corrigido antes de rodar: a gola é um anel desenhado.
+  torres dos insertos da coluna do meio (r 26). Corrigido antes de rodar: a gola é um anel desenhado.
 - **Conferido:** base 665 438,38 mm³ (OpenSCAD 664 921,6); setores exatos 108 103,23 / 114 979,59 / 108 877,75 /
   108 103,23 / 110 026,99 / 115 347,59 (os 2 opostos iguais, como no OpenSCAD). A diferença de ~83 mm³ por setor, uniforme,
   é o facetamento do OpenSCAD: as 23 torres Ø9 de 24 lados (~368 mm³ a menos) e o tampo r 197 de 120 lados (~167) somam

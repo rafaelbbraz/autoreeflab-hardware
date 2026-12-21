@@ -1,4 +1,4 @@
-# AutoReefLab · firmware base (G4) dos instrumentos com Raspberry Pi Pico W: torre dupla, sondas e fluorímetro.
-FIRMWARE = "0.1.0"
-CONTRATO = "1.1"
-CONTRATOS_ACEITOS = ("1.0", "1.1")
+# AutoReefLab · base firmware (G4) for the Raspberry Pi Pico W instruments: dual tower, probes and fluorometer.
+FIRMWARE = "0.3.0"
+CONTRACT = "2.0"
+ACCEPTED_CONTRACTS = ("2.0",)

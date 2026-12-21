@@ -33,7 +33,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 VER3D = os.environ.get("VER3D", os.path.join(RAIZ, "..", "ver_3d_D.scad"))   # torre dupla (V3)   # cópia: VER3D=../ver_3d_T.scad para a Torre T
 CACHE = os.path.join(AQUI, "_validar"); os.makedirs(CACHE, exist_ok=True)
-DEPS = [os.path.join(AQUI, "torre.scad"), VER3D, os.path.join(RAIZ, "camara.scad"), os.path.join(RAIZ, "modulo_bombas.scad"),
+DEPS = [os.path.join(AQUI, "torre.scad"), os.path.join(AQUI, "placas_coroa_dados.scad"), VER3D, os.path.join(RAIZ, "camara.scad"), os.path.join(RAIZ, "modulo_bombas.scad"),
         os.path.join(AQUI, "frasco_reagente.scad")]
 ARTICULADAS = [("pino_porta#0", "porta#0"), ("pino_porta#1", "porta#0")]   # testadas juntas (a porta gira nos pinos)
 COLADAS = [("acrilico_porta#0", "porta#0", "silicone neutro no rebaixo")]   # peças coladas contam como uma só

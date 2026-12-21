@@ -1,5 +1,41 @@
 # torre_tc · versões (cópia de trabalho; a r18g original em `../torre/` não muda)
 
+
+## Acabamento D (07/12/2026): render no nível de produto
+
+Pedido do usuário: "da pra melhorar muito ainda, evoluir a modelagem" e "aplicar todos os itens". A torre passou a ser
+renderizada no Blender (`autoreeflab/video/_e3/render_blender.py`), e de perto apareciam quinas vivas, rasgos crus e um buraco no
+lugar da tela. Backups: `_antes/torre.antes_cor_frascos.scad` e `_antes/torre.antes_acabamento.scad`.
+
+| Item | Antes | Agora |
+|---|---|---|
+| Frente da gaveta | quinas vivas | cantos R1,2 em planta e chanfro de 1 a 45° em cima e embaixo |
+| Janela do nível | rasgo retangular (o estádio estava deitado) | estádio de pé 12 × 74 com chanfro de 1,5 por fora |
+| Puxador da gaveta | rasgo que vazava (via-se o miolo) | concha para o dedo, 3 de fundo, sem vazar (sobra parede de 3) |
+| Número e ponto da cor | placas de 0,6 em cima da frente | embutidos 0,6, rentes (troca de cor no AMS) |
+| Puxador da porta | bloco 5 × 8 × 46 | barra redonda Ø6 × 46 com pé a 45° |
+| Tela | 2,4 mm para dentro: parecia um buraco | vidro de acrílico fumê 1,5 mm curvo, rente à casca (comprado, cortado a laser); tela com moldura preta 66 × 30 logo atrás |
+| Marca | nenhuma | AUTOREEFLAB gravado 0,6 na coroa, à direita da tela (letra 4,5) |
+| Frascos de 1 L (Nalgene) | cilindro e cone brancos, tampa branca | forma real (fundo com raio, ombro curvo, rosca, tampa com 30 estrias); corpo de PEAD leitoso, tampa na cor do canal (HCl vermelha, Tris verde-água), líquido visível |
+| Tubo dos frascos externos | dobras em ângulo reto | dobras com raio 16 (`curva()`) |
+
+Verificadores: validar_juntas TUDO PRESO (0 interferência, 0 mangueira dentro de peça), acesso_chave TODOS ALCANÇÁVEIS
+(207), imprimibilidade IMPRIME (suporte só nos 8 lugares previstos). Comprar a mais: 1 vidro de acrílico fumê 1,5 mm
+(70 × 33 mm, curvado a R194).
+
+**Rodada 2 do acabamento (07/12, "seguir com os 4 pontos"):**
+- **Nome do reagente** embutido na frente de cada gaveta (letra 3,5, na cor do canal), entre a janela e o número.
+- **Passa-fios de borracha nitrílica preta** (comprados) nos furos da EC (Ø20, miolo Ø16,4 para a capa Ø16) e do pH
+  (Ø15, miolo Ø12,4): fecham luz e gota, a sonda continua passando. Backup: `_antes/torre.antes_4pontos.scad`.
+- **Render (render_blender.py):** acrílico fumê mais claro (o miolo aparece de leve), luz principal mais alta e com
+  spread de 110°, câmera deslocada (`--desloca -0.16`) para deixar o espaço do texto do site.
+- Verificadores de novo: TUDO PRESO, TODOS ALCANÇÁVEIS (207), IMPRIME (8 lugares previstos).
+
+**Rodada 3 (07/12, "colocar grafite e a fita verde clara do topo colocar grafite tb"):** nomes dos reagentes em grafite
+(`C_ESC`; nas cores claras eles sumiam no osso), filete da coroa e anel da tampa das sondas em grafite (o verde-água fica
+só no filete da base). Só cor: a geometria não mudou. Render: a luz principal só ilumina o produto (light linking), então
+o chão do estúdio não mancha. Backup: `_antes/torre.antes_grafite.scad`.
+
 ## T3 · Torre T (titulação), 05/12/2026
 
 Abrir com `../ver_3d_T.scad` (`TIPO = "T"`). A mesma `torre.scad` gera as duas: sem `TIPO`, ou com `TIPO = "r18g"`,

@@ -103,7 +103,7 @@ function pa_k(k) = D_ ? lerp_k(PA_CEL, k) : PORTA_K[k - 1] * 18;   // D3: em vol
 function g_k(k) = lerp_k(G_CEL, k);                                  // D3: sulco do anel-guia
 function agua(k) = k <= 3 || (D_ && k >= 13 && k <= 15);   // D2: 13–15 = amostra, RO e descarte da célula C (Y das 1–3)
 // D4 (05/12): o HCl (canais 4 e 12, limpeza das 2 células) e o Tris (canal 29, calibração do pH da T) saem das gavetas e vêm de
-// FRASCOS EXTERNOS de 1 L no prato fixo: sobem pelo feixe do centro como a água (prato → poste → coluna central → canaleta → deck).
+// FRASCOS EXTERNOS de 1 L no prato fixo: sobem pelo feixe do centro como a água (prato → poste → coluna do meio → canaleta → deck).
 function ext(k) = D_ && (k == 4 || k == 12 || k == 29);
 function feixe_k(k) = agua(k) || ext(k);                    // canais que chegam pelo feixe do centro
 function kf(k) = ext(k) ? (k == 29 ? 5 : 4) : k <= 3 ? k : k - 12;   // posição no feixe (O_FEIXE) da água k (D4: 4 = HCl, 5 = Tris)
@@ -133,7 +133,7 @@ module cel_tr(c) translate([CEL_XY[c][0], CEL_XY[c][1], 0]) rotate(CEL_ROT) chil
 // coluna e na canaleta: nada cruza. Lado + = sentido horário a partir da canaleta (descarte), lado − = para a chaminé.
 O_FEIXE = concat([["12 V", -5, 5, "#1b1b1b"], ["amostra", 0, 3.2, "#2e86de"], ["RO", 4, 3.2, "#dfe6e9"], ["descarte", 8, 3.2, "#7f8c8d"]],
                  D_ ? [["HCl", 11.8, 3.2, "#c0392b"], ["Tris", 15.6, 3.2, "#16a085"]] : []);   // D4: HCl e Tris dos frascos externos (passo 3,8)
-R_FX = D_ ? 19 : 15.5;                                   // D4: raio do furo do feixe (base, coluna central): o Tris em 15,6 + 1,6 precisa de R ≥ 17,7
+R_FX = D_ ? 19 : 15.5;                                   // D4: raio do furo do feixe (base, coluna do meio): o Tris em 15,6 + 1,6 precisa de R ≥ 17,7
 O_FIOS = [-8.8, -10.75, -12.7, -14.65];   // r18f: passo 1,95 (antes 1,5: só 0,1 mm entre fios Ø1,4)   // r18f: passo 1,9 (antes 1,5: só 0,1 mm entre fios Ø1,4)               // vazamento, reed, agitador do Ca 2, agitador do NO3 B (cabos Ø1,4, lado a lado)
 R_CABO = [for (r = [130.8, 127.0, 124.9, 122.8, 120.7]) r + DC];       // raio do 12 V e de cada cabo na volta até a chaminé (quem vai na frente
                                                     // da curva fica por dentro: ninguém cruza ninguém)
@@ -206,6 +206,9 @@ EXP = vista == "explodida" ? 1 : 0;
 MAN = vista == "manutencao" ? 1 : 0;
 
 // ======================= utilidades =======================
+module arco2d(a0, a1, r_ext, r_int) intersection() { difference() { circle(r = r_ext, $fn = 720); circle(r = r_int, $fn = 720); }
+  polygon([[0, 0], for (k = [0:16]) let(a = a0 + (a1 - a0) * k / 16) 2 * r_ext * [cos(a), sin(a)]]); }   // acabamento: arco em planta (2D)
+module janela_nivel(x, d, e) translate([x, 0, 0]) rotate([0, 90, 0]) hull() for (z = [-31, 31]) translate([z, 0, 0]) cylinder(d = d, h = e, center = true, $fn = 48);   // estádio de pé (74 de altura com d = 12)
 module anel(r_ext, r_int, h) difference() { cylinder(r = r_ext, h = h); translate([0, 0, -1]) cylinder(r = r_int, h = h + 2); }
 module cunha(a0, a1, r = 450, h = 900, z = -100) translate([0, 0, z]) linear_extrude(h)
   polygon(concat([[0, 0]], [for (k = [0:24]) let(a = a0 + (a1 - a0) * k / 24) [r * cos(a), r * sin(a)]]));
@@ -257,7 +260,7 @@ F_POSTE = [for (a = D_ ? [-30, 150, 270] : [30, 150, 270]) ["poste-prato", pol(D
 // --- torre que gira (TORRE)
 F_TRAVA = [for (a = D_ ? [-90.5, -87.5] : [-87, -83]) ["trava-base", pol(R1 - 18, a, -3), [0, 0, 1], 3, "esc", "ins"]];   // D: 2° antes (o bloco do pino fica a −81,4°)
 F_PISO = [for (t = PISO_CORTE, k = [-1, 1]) ["piso-base", pol(124 + DR, t + (D_ ? 7 : 6) * k, Z_PISO), [0, 0, -1], Z_PISO - H_BASE, "esc", "ins"]];   // D: ±7° (a ±6 a torre do inserto encostava na junta de 60° da base)
-F_COLUNA_C = [for (a = [35, 165, 220]) ["coluna central-base", pol(D_ ? 26 : 24, a, H_BASE + 3), [0, 0, -1], 3, "esc", "ins"]];
+F_COLUNA_C = [for (a = [35, 165, 220]) ["coluna do meio-base", pol(D_ ? 26 : 24, a, H_BASE + 3), [0, 0, -1], 3, "esc", "ins"]];
 F_COL_PISO = [for (j = [0:N_F - 1]) ["coluna-piso", pol(R1 - 4, col_ang(j), H_BASE), [0, 0, 1], Z_PISO - H_BASE, "esc", "ins"]];
 F_COL_OMBRO = [for (j = [0:N_F - 1]) ["ombro-coluna", pol(R1 - 8 - T_ABA, col_ang(j), Z_OMBRO - 13), [cos(col_ang(j)), sin(col_ang(j)), 0], T_ABA, "pan", "ins"]];
 F_BRACO = [for (i = [0:N_F - 1], x = [X_GAV0 - 7, X_GAV0 - 1]) ["berço-braço", rz(ang_fr(i), [x, 0, Z_PISO + 0.25]), [0, 0, 1], 3.25, "esc", "ins"]];
@@ -290,7 +293,7 @@ module base_sem_cor() difference() {   // casca oca: tampo de 3 + parede de 3 + 
     for (k = AGITA) let(i = fr_do_canal(k)) translate(pol(R_F, ang_fr(i), 0)) translate([-15.5, -15.5, 0]) cube([31, 31, H_BASE]);   // caixa do agitador
   }
   for (k = AGITA) let(i = fr_do_canal(k)) translate(pol(R_F, ang_fr(i), H_BASE - 13)) translate([-13.5, -13.5, 0]) cube([27, 27, 14]);   // bolso do agitador
-  furos_ins(F_PISO); furos_ins(F_TRAVA); furos_ins(tw(F_ROL_BASE)); furos_ins(F_COLUNA_C);          // r18f: piso, trava, rolamento (por baixo), coluna central
+  furos_ins(F_PISO); furos_ins(F_TRAVA); furos_ins(tw(F_ROL_BASE)); furos_ins(F_COLUNA_C);          // r18f: piso, trava, rolamento (por baixo), coluna do meio
   for (a = [0:15:345], r = [70, 110]) rotate(a + NERV_A) translate([r, 0, 6]) rotate([0, 0, 0]) cube([4, 3.2, 1.8], center = true);   // fendas de abraçadeira nas nervuras (fios dos agitadores até o centro)
   translate([0, 0, -1]) cylinder(r = R_FX, h = H_BASE + 8);                                             // r18e: furo do feixe (água, 12 V, cabos) no centro
   for (n = [0:len(A_AG) - 1]) let(i = A_AG[n][0], m = A_AG[n][1]) {                                                 // passagem do cabo de cada agitador
@@ -320,7 +323,7 @@ module base() abre() {
 // ======================= PRATO FIXO (não gira) =======================
 // pés de borracha, rolamento, SAIA que esconde o rolamento (com 17 encaixes do pino de esfera + ímãs do reed), pino do
 // batente, bocais de 12 V / amostra / RO / descarte atrás, CALHA com fendas de abraçadeira das ligações até o centro, e o
-// POSTE central (o feixe sobe por ele e torce ao longo da coluna central quando a torre gira).
+// POSTE do meio (o feixe sobe por ele e torce ao longo da coluna do meio quando a torre gira).
 PORTAS_TRAS = concat([[76, 9, "#7f8c8d"], [82, 9, "#dfe6e9"], [98, 9, "#2e86de"], [104, 11, "#222"]],
                      D_ ? [[70, 9, "#c0392b"], [63, 9, "#16a085"]] : []);   // D4: + HCl (70°) e Tris (63°), na ordem do feixe (x maior = ângulo menor)
 function porta_fx(n) = n < 4 ? PORTAS_TRAS[3 - n][0] : PORTAS_TRAS[n][0];   // bocal de trás da ligação n do feixe (O_FEIXE)   // descarte, RO, amostra, 12 V (r18e: na ordem do feixe, nada cruza)
@@ -366,10 +369,10 @@ module prato_fixo() {
   color("#b9bec2") translate([0, 0, 6]) { anel(R_ROL[1], R_ROL[0], 3.6); translate([0, 0, 4.4]) anel(R_ROL[1], R_ROL[0], 3.6); }   // rolamento lazy susan
   for (a = [0:60:300]) color("#111") translate(pol(R1 - 26, a, -3)) cylinder(d = 24, h = 3, $fn = 40);   // pés de borracha (r18e: nenhum a 90°, onde passa o canal)
   for (p = PORTAS_TRAS) color(p[2]) translate(pol(R1 - 1, p[0], Z_BOCAL)) rotate([0, 90, p[0]]) cylinder(d = p[1] - 1, h = 4, center = true, $fn = 32);
-  color(C_CASCA) poste_central();
+  color(C_CASCA) poste_meio();
 }
 POSTE_R = D_ ? [18, 21] : [11, 15];   // poste fixo: furo e parede (D4: o Tris passa em x = 15,6)
-module poste_central() difference() {   // r18f: de cima do prato (antes entrava nele) até 0,5 abaixo da base que gira, 3 M3
+module poste_meio() difference() {   // r18f: de cima do prato (antes entrava nele) até 0,5 abaixo da base que gira, 3 M3
   union() { translate([0, 0, 6]) cylinder(r = POSTE_R[1], h = H_GIRO - 6.5);   // termina 0,5 abaixo da base que gira (os fios dela começam ali)
             for (f = F_POSTE) let(a = atan2(f[1][1], f[1][0])) hull() for (r = [13, norm([f[1][0], f[1][1]])]) translate(pol(r, a, 6)) cylinder(d = 9, h = 3, $fn = 24); }
   translate([0, 0, -1]) cylinder(r = POSTE_R[0], h = 30);
@@ -416,7 +419,8 @@ TRAV_YZ = [[7.6, Z_PISO + 3.99], [7.6, Z_PISO + 8], [-0.01, Z_PISO + 8], [-0.01,
 ABA_YZ = [[3.0, Z_PISO + 3.75], [3.3, Z_PISO + 3.75], [5.21, Z_PISO + 1.84], [5.21, Z_PISO + 5.2], [3.0, Z_PISO + 5.2]];   // 0,25 de folga na normal
 module gaveta_berco(i) let(v = FR[i][2], d = d_fr(v), k = FR[i][0]) difference() {
   union() {
-    intersection() { translate([0, 0, Z_PISO + 0.25]) arco(-AB + 0.5, AB - 0.5, R1 - 0.5, R1 - 6, Z_OMBRO - Z_PISO - 2.25); translate([0, -W_GAV / 2 - 6, 0]) cube([R1 + 5, W_GAV + 12, Z_OMBRO]); }   // frente
+    intersection() { translate([0, 0, Z_PISO + 0.25]) linear_extrude(Z_OMBRO - Z_PISO - 2.25) offset(r = 1.2) offset(delta = -1.2) arco2d(-AB + 0.5, AB - 0.5, R1 - 0.5, R1 - 6);   // frente (acabamento: cantos R1,2 em planta)
+                     rotate_extrude($fn = 360) polygon([[0, Z_PISO + 0.25], [R1 - 1.5, Z_PISO + 0.25], [R1 - 0.5, Z_PISO + 1.25], [R1 - 0.5, Z_OMBRO - 3], [R1 - 1.5, Z_OMBRO - 2], [0, Z_OMBRO - 2]]); }   // chanfro de 1 a 45° em cima e embaixo
     intersection() {   // fundo com borda (gota), em cunha de ±10°: perto do centro as gavetas se aproximam; aberta, a cunha só se afasta
       difference() { translate([X_BRACO, -W_GAV / 2, Z_PISO + 0.25]) cube([R1 - 6 - X_BRACO, W_GAV, 8.25]);
                      intersection() { translate([X_BRACO + 2, -W_GAV / 2 + 2, Z_PISO + 3.5]) cube([R1 - 10 - X_BRACO, W_GAV - 4, 9]); translate([2 / sin(CUNHA_G), 0, 0]) cunha(-CUNHA_G, CUNHA_G); } }   // r18g: borda de 2 também na cunha
@@ -426,8 +430,11 @@ module gaveta_berco(i) let(v = FR[i][2], d = d_fr(v), k = FR[i][0]) difference()
     translate([X_CAUDA, 0, 0]) rotate([90, 0, 90]) linear_extrude(X_BRACO - X_CAUDA + 1) polygon(CAUDA_YZ);   // cauda (r18g: rabo de andorinha 10 × 3,25; folga de 0,2 dos lados e 0,25 em cima e embaixo)
     translate([34 + DR, -2, Z_PISO + 0.25]) cube([4, 4, 6.25]);                                                                  // aba (batente; r18f: estreita, passa entre as abas do trilho)
   }
-  translate([R1 - 3, 0, (Z_PISO + Z_OMBRO) / 2 + 4]) estadio(14, 74, 12);                                               // janela do nível
-  translate([R1 - 3, 0, Z_OMBRO - 7]) cube([10, 24, 7], center = true);                                                 // puxador
+  translate([0, 0, (Z_PISO + Z_OMBRO) / 2 + 4]) hull() { janela_nivel(R1 - 8, 12, 0.01); janela_nivel(R1 - 2, 12, 0.01); janela_nivel(R1 + 0.5, 15, 0.01); }   // janela do nível (acabamento: estádio 12 × 74 + chanfro de 1,5)
+  hull() { translate([R1 + 3, 0, Z_OMBRO - 12]) scale([1, 2.1, 1]) sphere(r = 6, $fn = 48); translate([R1 + 3, 0, Z_OMBRO - 4]) scale([1, 2.1, 1]) sphere(r = 0.5, $fn = 16); }   // puxador (acabamento: concha para o dedo, não vaza)
+  translate([R1 - 1.1, 0, Z_PISO + 22]) rotate([90, 0, 90]) rotulo(lab(i), 6, 1);                                         // número EMBUTIDO (0,6; a cor enche, rente)
+  translate([R1 - 1.1, 0, Z_PISO + 12]) rotate([0, 90, 0]) cylinder(d = 6, h = 1, $fn = 24);                             // ponto da cor embutido
+  translate([R1 - 1.1, 0, Z_PISO + 31]) rotate([90, 0, 90]) rotulo(FR[i][1], 3.5, 1);                                     // nome do reagente embutido (acabamento)
   furos_passa([for (x = [X_BRACO + 3, X_BRACO + 9]) ["", [x, 0, Z_PISO + 0.25], [0, 0, 1], 3.25, "esc"]]);                  // 2 × M3 do braço (r18f: escareado POR BAIXO)
   translate([X_BRACO - 0.25, -6.25, Z_PISO + 3.49]) cube([12.5, 12.5, 40]);                                               // r18f: lugar do braço (antes ele entrava na borda e no anel)
   if (search(k, AGITA) != []) translate([R_F, 0, Z_PISO]) cylinder(d = 26, h = 2.5);                                    // fundo fino sobre o agitador
@@ -449,16 +456,17 @@ module gaveta_braco(i) let(v = FR[i][2], h = h_fr(v)) difference() {
 module gaveta_casca(i) { gaveta_berco(i); gaveta_braco(i); }
 module gaveta(i) let(v = FR[i][2], k = FR[i][0], col = FR[i][3]) rotate(ang_fr(i)) translate([abre_gav(i), 0, 0]) {   // mostrar_frascos
   color(C_CASCA) gaveta_casca(i);
-  color(col) translate([R1 - 0.2, 0, Z_PISO + 22]) rotate([90, 0, 90]) rotulo(lab(i), 6, 0.6);                             // número na frente
-  color(col) translate([R1 - 0.2, 0, Z_PISO + 12]) rotate([0, 90, 0]) cylinder(d = 6, h = 0.6, $fn = 24);                // ponto da cor
+  color(col) translate([R1 - 1.1, 0, Z_PISO + 22]) rotate([90, 0, 90]) rotulo(lab(i), 6, 0.6);                             // número embutido, rente à frente (troca de cor no AMS)
+  color(col) translate([R1 - 1.1, 0, Z_PISO + 12]) rotate([0, 90, 0]) cylinder(d = 6, h = 0.6, $fn = 24);                // ponto da cor embutido
+  color(C_ESC) translate([R1 - 1.1, 0, Z_PISO + 31]) rotate([90, 0, 90]) rotulo(FR[i][1], 3.5, 0.6);                       // nome do reagente, rente, em grafite (legível em toda cor de canal)
   if (mostrar_frascos) translate([R_F, 0, Z_PISO + 3.5]) rotate(180) frasco_reagente(v, col);
 }
 
 // ======================= CAMINHO DOS FIOS E TUBOS (rodada 18c) =======================
-// FEIXE DE SERVIÇO (amostra, RO, descarte, 12 V, agitadores, vazamento): prato fixo → poste → COLUNA CENTRAL (torce aqui
+// FEIXE DE SERVIÇO (amostra, RO, descarte, 12 V, agitadores, vazamento): prato fixo → poste → COLUNA DO MEIO (torce aqui
 // quando a torre gira) → CANALETA sob o deck → furo no deck → mangueiras de água ao cassete de trás; fios pela CHAMINÉ até a coroa.
 // Tudo com pares de fendas para abraçadeira de nylon de 2,5 mm (a abraçadeira desce numa fenda e sobe na outra).
-module coluna_central() difference() {   // r18f: luva por fora da gola da base + 3 orelhas M3 na base (antes só apoiava na borda do piso)
+module coluna_meio() difference() {   // r18f: luva por fora da gola da base + 3 orelhas M3 na base (antes só apoiava na borda do piso)
   union() { translate([0, 0, H_BASE + 6]) cylinder(r = R_FX + 2.5, h = Z_OMBRO - 16 - H_BASE);           // tubo, de cima da gola até a canaleta (D4: R21,5)
             translate([0, 0, H_BASE]) anel(R_FX + (D_ ? 3.5 : 4.5), R_FX, 6.01);   // r18g: luva até o tampo = gola do furo do feixe (vedar com silicone)                                        // luva em volta da gola (acima do pente de vazamento)
             for (f = F_COLUNA_C) let(a = atan2(f[1][1], f[1][0])) hull() for (r = D_ ? [23, 26] : [21, 26]) translate(pol(r, a, H_BASE)) cylinder(d = D_ ? 7.5 : 8, h = 3, $fn = 24); }   // D4: até R29,75 (a borda do piso começa em R30)   // r18g: orelha Ø8 (a cabeça escareada Ø6,6 não corta mais a luva)
@@ -492,7 +500,7 @@ module guia_saidas() difference() {                                             
   furos_passa(F_GUIA);                                                                          // r18f: 4 M3 no topo do cilindro da câmara
 }
 module caminhos() {
-  color(C_CASCA) coluna_central();
+  color(C_CASCA) coluna_meio();
   color(C_CASCA) canaleta();
   color(C_PLACA) chamine();
   color(C_CASCA) guia_saidas();
@@ -642,8 +650,8 @@ module porta_acrilico() translate([0, 0, P_Z0 + 4]) arco(P_A0 + 3.5, P_A1 - 3.2,
 module porta_moldura() difference() {   // r18f: rebaixo por dentro (o acrílico encosta na borda de fora) + 2 dobradiças com pino Ø3
   union() {
     translate([0, 0, P_Z0]) arco(P_A0, P_A1, R2 + 1.4, R2 - 2.4, P_H);
-    hull() { translate(pol(R2 + 1, P_A1 - 4, P_Z0 + P_H / 2)) rotate(P_A1) cube([5, 8, 46], center = true);          // puxador
-             translate(pol(R2 - 0.5, P_A1 - 4, P_Z0 + P_H / 2 - 27)) rotate(P_A1) cube([2, 8, 0.01], center = true); }   // r18g: embaixo a 45°
+    hull() { for (dz = [-20, 20]) translate(pol(R2 + 1.6, P_A1 - 4, P_Z0 + P_H / 2 + dz)) sphere(d = 6, $fn = 32);   // puxador (acabamento: barra redonda Ø6 × 46)
+             translate(pol(R2 - 0.5, P_A1 - 4, P_Z0 + P_H / 2 - 27)) rotate(P_A1) cube([2, 6, 0.01], center = true); }   // r18g: embaixo a 45°
     for (z = [P_Z0, P_Z0 + P_H - 8]) translate(P_EIXO + [0, 0, z]) cylinder(d = 8, h = 8, $fn = 24);
   }
   translate([0, 0, P_Z0 + 6]) arco(P_A0 + 5, P_A1 - 4, R2 + 2, R2 - 3, P_H - 12);                                  // janela
@@ -737,7 +745,7 @@ module mangueiras() if (D_) mangueiras_d(); else
       laco = [pol(R_F + o, af, zt), pol(R_F + o, af, zt + 8), pol(132, af, Z_OMBRO - 8), pol(118, af + 4, Z_OMBRO - 14)];   // folga em laço (a gaveta anda 70)
       baixo = is_undef(sf) ? [] : arco_pts(100, af, af + n180(sf[1] - af), sf[2]);                     // frascos da frente: por baixo do deck até fora da bandeja
       mangueira(concat(laco, baixo, [pol(R_SOBE, sobe_ang(i), Z_OMBRO - 6)], via_entrada(k)), 3.2, col);
-    } else {                                                                            // água: coluna central → canaleta → deck → mini
+    } else {                                                                            // água: coluna do meio → canaleta → deck → mini
       o = O_FEIXE[k][1];
       mangueira(concat([p_feixe(o), p_feixe(o, 0, Z_CANAL), p_feixe(o, R_SOBE, Z_CANAL)], via_entrada(k)), 3.2, col);
     }
@@ -795,7 +803,7 @@ YT_D = [162, 169, 174, 169, 164, 159];   // D4: y onde cada ligação do feixe (
 module feixe_fixo() {   // no prato fixo: bocais de trás → calha → poste (não gira); a mesma ordem lateral do feixe da torre
   for (n = [0:len(O_FEIXE) - 1]) let(a = porta_fx(n), P = p_feixe(O_FEIXE[n][1]))
     let(yt = abs(a - 90) > 10 ? 156 : 162)                                                         // passa POR BAIXO do rolamento (R105–150)
-    mangueira(concat(n >= 4 ? via_frx(n - 4) : [], [pol(R1 - 3, a, z_tubo_prato(n)), pol(R1 - 10, a, z_tubo_prato(n))], D_ ? [[P[0], YT_D[n], z_tubo_prato(n)]] : [], [[P[0], yt, z_tubo_prato(n)], [P[0], 151.5, 2.8], [P[0], 101, 2.8], [P[0], 94, 9], [P[0], P[1], 9], [P[0], P[1], H_GIRO]]), O_FEIXE[n][2], O_FEIXE[n][3]);
+    mangueira(concat(n >= 4 ? curva(via_frx(n - 4)) : [], [pol(R1 - 3, a, z_tubo_prato(n)), pol(R1 - 10, a, z_tubo_prato(n))], D_ ? [[P[0], YT_D[n], z_tubo_prato(n)]] : [], [[P[0], yt, z_tubo_prato(n)], [P[0], 151.5, 2.8], [P[0], 101, 2.8], [P[0], 94, 9], [P[0], P[1], 9], [P[0], P[1], H_GIRO]]), O_FEIXE[n][2], O_FEIXE[n][3]);
 }
 // ======================= D4: FRASCOS EXTERNOS (HCl e Tris) no prato fixo =======================
 // O HCl (limpeza das 2 células, ~160 mL/mês) e o Tris (calibração do pH da T, ~40 mL/mês) não cabem 30 dias numa gaveta de 60 mL
@@ -804,7 +812,7 @@ module feixe_fixo() {   // no prato fixo: bocais de trás → calha → poste (n
 // boca estreita, PEAD, 1000 mL: Ø91 × 216 mm, gargalo Ø27 por dentro, tampa 38-430 (medidas do fabricante). ESTIMADO (sem desenho):
 // ombro de z 160 a 188, gargalo Ø38 até 201, tampa Ø41 × 15, parede 1,2. Tampa com 2 furos: o tubo de sucção desce até o fundo e o
 // respiro (Ø2) deixa entrar ar. O tubo sobe da tampa, vai por cima até a frente do seu bocal, desce num pente do suporte e entra
-// pelo bocal de trás (70° HCl, 63° Tris) → calha → poste → coluna central → canaleta → deck (feixe_fixo + mangueiras_d).
+// pelo bocal de trás (70° HCl, 63° Tris) → calha → poste → coluna do meio → canaleta → deck (feixe_fixo + mangueiras_d).
 // Os frascos ficam FORA de tudo o que gira (R ≥ 216; a torre vai até R203): o giro de ±172° não bate (validar_juntas.py, teste GIRO).
 FRX_D = 91; FRX_H = 216; FRX_TOPO = [160, 188, 201];          // Nalgene 2002-0032: corpo, ombro, gargalo (ESTIMADO), topo da tampa = 216
 FRX_A = [66, 36]; FRX_R = 270;                                // centro dos frascos: HCl (66°) e Tris (36°)
@@ -816,20 +824,32 @@ FRX_TUBO = [[7, 0], [-8, 0]];                                 // furos da tampa 
 FRX_ZH = [236, 244];                                          // altura da volta de cada tubo (por cima dos 2 frascos, cada um na sua)
 R_DESCE = 216;                                                // os tubos descem a R216 (num pente do suporte) e entram no bocal
 function frx_xy(c) = pol(FRX_R, FRX_A[c], 0);
+function _bz(a, b, c, n = 6) = [for (k = [1:n - 1]) let(t = k / n) (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c];
+function curva(P, r = 16) = len(P) < 3 ? P : concat([P[0]], [for (i = [1:len(P) - 2]) let(u = (P[i] - P[i - 1]) / norm(P[i] - P[i - 1]),
+  v = (P[i + 1] - P[i]) / norm(P[i + 1] - P[i]), t = min(r, norm(P[i] - P[i - 1]) / 2, norm(P[i + 1] - P[i]) / 2))
+  each concat([P[i] - u * t], _bz(P[i] - u * t, P[i], P[i] + v * t), [P[i] + v * t])], [P[len(P) - 1]]);   // acabamento: dobras com raio (tubo flexível de verdade)
 function via_frx(c) = let(q = frx_xy(c) + [FRX_TUBO[0][0] * cos(FRX_A[c]), FRX_TUBO[0][0] * sin(FRX_A[c]), 0], a = PORTAS_TRAS[4 + c][0], zh = FRX_ZH[c])
   [[q[0], q[1], SUPFR_Z[1] + 4], [q[0], q[1], zh - 8], [q[0], q[1], zh], pol(R_DESCE, a, zh), pol(R_DESCE, a, 16), pol(R_DESCE - 4, a, 10), pol(SUPFR_R0 - 2, a, z_tubo_prato(4 + c))];
-module frasco_externo(c, liq = false) translate(frx_xy(c) + [0, 0, SUPFR_Z[1]]) rotate(FRX_A[c]) {
-  difference() {
-    rotate_extrude($fn = 96) polygon([[0, 0], [FRX_D / 2, 0], [FRX_D / 2, FRX_TOPO[0]], [19, FRX_TOPO[1]], [19, FRX_TOPO[2]], [13.5, FRX_TOPO[2]], [13.5, FRX_TOPO[1] - 2],
-                                      [FRX_D / 2 - 1.2, FRX_TOPO[0] - 1], [FRX_D / 2 - 1.2, 1.5], [0, 1.5]]);   // frasco oco (parede 1,2; ESTIMADO)
+module frasco_externo(c, liq = false, parte = "tudo") translate(frx_xy(c) + [0, 0, SUPFR_Z[1]]) rotate(FRX_A[c]) {
+  // Nalgene 2002-0032 (comprado; forma de vitrine, medidas do fabricante onde há, o resto ESTIMADO): corpo Ø91 com fundo de raio 6,
+  // ombro curvo de z 160 a 188, gargalo Ø38 com 2 voltas de rosca, tampa 38-430 Ø41 × 15 com 30 estrias
+  R = FRX_D / 2; Rg = 19;
+  perfil = concat([[0, 0]], [for (k = [0:8]) let(t = -90 + 90 * k / 8) [R - 6 + 6 * cos(t), 6 + 6 * sin(t)]],
+                  [for (k = [0:16]) let(t = k / 16) [R - (R - Rg) * (1 - cos(90 * t)), FRX_TOPO[0] + (FRX_TOPO[1] - FRX_TOPO[0]) * sin(90 * t)]],
+                  [[Rg, FRX_TOPO[2]], [Rg - 1.6, FRX_TOPO[2]], [Rg - 1.6, FRX_TOPO[1] - 2], [R - 1.2, FRX_TOPO[0] - 1], [R - 1.2, 6], [R - 7, 1.2], [0, 1.2]]);
+  if (parte != "tampa") {
+    rotate_extrude($fn = 128) polygon(perfil);                                                            // frasco oco (parede 1,2)
+    for (z = [FRX_TOPO[1] + 3, FRX_TOPO[1] + 7]) translate([0, 0, z]) rotate_extrude($fn = 64) translate([Rg, 0]) circle(r = 0.7, $fn = 12);   // rosca (2 voltas, só vitrine)
   }
-  difference() {                                                                                     // tampa 38-430 (Ø41 × 15, ESTIMADO) com 2 furos
-    translate([0, 0, FRX_TOPO[2] - 12]) difference() { cylinder(d = 41, h = FRX_H - FRX_TOPO[2] + 12, $fn = 48); translate([0, 0, -1]) cylinder(d = 37.6, h = 13, $fn = 48); }
+  if (parte != "corpo") difference() {                                                              // tampa 38-430 (Ø41 × 15, ESTIMADO) com 2 furos
+    union() { translate([0, 0, FRX_TOPO[2] - 12]) difference() { cylinder(d = 41, h = FRX_H - FRX_TOPO[2] + 12, $fn = 64); translate([0, 0, -1]) cylinder(d = 37.6, h = 13, $fn = 48); }
+              for (k = [0:29]) rotate(k * 12) translate([20.5, 0, FRX_TOPO[2] - 10]) cylinder(d = 1.2, h = FRX_H - FRX_TOPO[2] + 8, $fn = 8); }   // estrias
+    translate([0, 0, FRX_H - 0.6]) difference() { cylinder(d = 38, h = 1); cylinder(d = 34, h = 1); }   // degrau do topo
     translate([FRX_TUBO[0][0], FRX_TUBO[0][1], FRX_TOPO[2]]) cylinder(d = 3.6, h = 30, $fn = 16);
     translate([FRX_TUBO[1][0], FRX_TUBO[1][1], FRX_TOPO[2]]) cylinder(d = 2, h = 30, $fn = 12);
   }
-  if (liq) color([FR_EXT[c][2] == "#c0392b" ? 0.9 : 0.3, 0.75, 0.6, 0.35]) cylinder(r = FRX_D / 2 - 1.5, h = 120, $fn = 64);   // líquido (só visual)
 }
+module frasco_liquido(c) translate(frx_xy(c) + [0, 0, SUPFR_Z[1] + 1.3]) cylinder(r = FRX_D / 2 - 1.5, h = 120, $fn = 64);   // líquido (só visual; fora do color() do frasco, senão herda a cor dele)
 module suporte_frascos() difference() {   // PETG, 1 peça: placa no chão, parede contra as 2 orelhas do prato, 2 copos e 2 pentes dos tubos
   union() {
     translate([0, 0, SUPFR_Z[0]]) linear_extrude(SUPFR_Z[1] - SUPFR_Z[0]) hull() {                   // placa
@@ -847,7 +867,11 @@ module suporte_frascos() difference() {   // PETG, 1 peça: placa no chão, pare
 }
 module frascos_externos() {
   color(C_CASCA) suporte_frascos();
-  for (c = [0:1]) color([0.93, 0.93, 0.9, 0.55]) frasco_externo(c, true);
+  for (c = [0:1]) {                                                    // corpo de PEAD natural (leitoso, translúcido) e tampa na cor do canal
+    color([0.93, 0.93, 0.9, 0.55]) frasco_externo(c, false, "corpo");
+    color([FR_EXT[c][2] == "#c0392b" ? 0.9 : 0.3, 0.75, 0.6, 0.35]) frasco_liquido(c);
+    color(FR_EXT[c][2]) frasco_externo(c, false, "tampa");
+  }
 }
 // Torre C (T4b): tampão do furo da sonda de pH no bloco de bicos (Ø6,4; topo do bloco em 119, bloco de 22): pino Ø6 × 18 + aba Ø10 × 2.
 // Preto (PETG): a câmara é óptica, o furo aberto deixaria entrar luz. Sai com a unha, para virar Torre T de novo se preciso.
@@ -906,7 +930,7 @@ R_TAMPA = D_ ? 62 : 44;
 PH_D3 = [7.2, 90 + CEL_ROT];
 CABO_CEL = [[7.5, 86], [-7.5, 86]];   // D3: onde o cabo de cada célula sobe (entre os sulcos da T, até 80°, e os da C, de 100°)
 module coroa_piso() difference() {
-  translate([0, 0, Z_COROA - 4]) cylinder(r = R2 - PAR - 0.4, h = 4);
+  union() { translate([0, 0, Z_COROA - 4]) cylinder(r = R2 - PAR - 0.4, h = 4); if (D_) postes_placas(); }   // D5: 20 postes das 5 placas
   if (D_) { hull() { translate([EC_XY[0], EC_XY[1], Z_COROA - 5]) cylinder(r = 12, h = 6); translate([0, 0, Z_COROA - 5]) cylinder(r = 12, h = 6); }   // D3: sonda de EC (atrás do centro; o furo vai até o centro: as pontas dos 5 setores não ficam soltas)
             translate(cel_pt(0, PH_D3[0], PH_D3[1], Z_COROA - 5)) cylinder(r = 9, h = 6);           // D3: sonda de pH da célula T
             for (c = [0:1]) translate([CABO_CEL[c][0], CABO_CEL[c][1], Z_COROA - 5]) cylinder(d = 10, h = 6, $fn = 24); }   // D3: cabo de cada célula
@@ -916,6 +940,7 @@ module coroa_piso() difference() {
   furos_passa(F_COROA);                                                                    // r18f: 6 M3 por baixo, na aba da casca
   for (a = PINO_COROA) translate([0, 0, Z_COROA - 5]) arco(a - mm_a(4.5, 135 + DC), a + mm_a(4.5, 135 + DC), R2, 132.9 + DC, 6);   // r18g: dentes dos ressaltos do pino
   translate([0, 0, Z_COROA - 5]) arco(P_A0 + 1 - mm_a(5.5, 136 + DC), P_A0 + 1 + mm_a(5.5, 136 + DC), R2, 134.8 + DC, 6);           // r18g: dente da dobradiça de cima (vai até o topo do tambor)
+  if (D_) furos_postes();                                                                  // D5: inserto M3 em cada poste
 }
 module coroa_casca() difference() {
   union() {
@@ -931,24 +956,45 @@ module coroa_casca() difference() {
   translate([0, 0, Z_COROA + H_COROA - 2.5]) cylinder(r = R_TAMPA, h = 6);                // vão da tampa das sondas, com degrau (r18f: antes a tampa caía para dentro)
   translate([0, 0, Z_COROA + H_COROA - 5]) cylinder(r1 = R_TAMPA - 2.5, r2 = R_TAMPA, h = 2.51);   // r18g: degrau em cone de 45° (plano, ele ficava 3 mm no ar de cabeça para baixo)
   translate([0, 0, Z_COROA + H_COROA - 12]) cylinder(r = R_TAMPA - 3, h = 13);
-  intersection() { rotate_extrude($fn = 240) polygon([[136.6 + DC, Z_COROA + 38], [136.6 + DC, Z_COROA + 6], [140.6 + DC, Z_COROA + 2], [146 + DC, Z_COROA + 2], [146 + DC, Z_COROA + 38]]);
-                   cunha(-90 - 14.3 * 140 / R2, -90 + 14.3 * 140 / R2); }                                         // tela (r18g: lados radiais e borda de baixo a 45°; antes o corte plano deixava cunhas finas)
+  if (!D_) intersection() { rotate_extrude($fn = 240) polygon([[136.6 + DC, Z_COROA + 38], [136.6 + DC, Z_COROA + 6], [140.6 + DC, Z_COROA + 2], [146 + DC, Z_COROA + 2], [146 + DC, Z_COROA + 38]]);
+                   cunha(-90 - 14.3 * 140 / R2, -90 + 14.3 * 140 / R2); }
+  else translate(pol(R2 - PAR - 2, -90, Z_COROA + 22)) rotate([0, 90, -90]) cylinder(d = 5.2, h = PAR + 5, $fn = 32);   // D5: furo do LED de estado (no lugar da tela)                                         // tela (r18g: lados radiais e borda de baixo a 45°; antes o corte plano deixava cunhas finas)
   translate([0, 0, Z_COROA + 15.5]) arco(100 - mm_a(5, R2), 100 + mm_a(5, R2), R2 + 5, R2 - PAR - 0.2, 4);   // USB-C (E2) (r18g: a 100°, fora da emenda da coroa a 90°; acima da aba)
   for (a = [60:12:120]) translate(pol(R2 - 1, a, Z_COROA + 30)) rotate(a) cube([6, 3, 14], center = true);   // ventilação atrás
   furos_ins(F_COROA);
+  gravacao_coroa();                                                                        // acabamento: AUTOREEFLAB gravado
   translate([0, 0, Z_COROA - 1]) arco(A_CHAMINE - 5, A_CHAMINE + 5, R2 - PAR + 0.5, 126 + DC, 18);   // r18f: a aba abre onde sobe o cabo de 12 V da chaminé
 }
 module tampa_sondas() difference() {   // r18f: aba apoia no degrau da casca
   union() { translate([0, 0, 2.5]) cylinder(r = R_TAMPA - 0.4, h = 2.5); cylinder(r = R_TAMPA - 3.3, h = 2.6); cylinder(r1 = R_TAMPA - 2.9, r2 = R_TAMPA - 0.4, h = 2.51); }   // r18g: aba em cone (assenta no degrau)
   if (D_) { translate([EC_XY[0], EC_XY[1], -1]) cylinder(r = 10, h = 7); translate(cel_pt(0, PH_D3[0], PH_D3[1], -1)) cylinder(r = 7.5, h = 7); }   // D3: EC (centro) e pH da T
   else { translate([0, 0, -1]) cylinder(r = 20, h = 4.5); for (a = [0, 180]) translate(pol(32, a, 3)) cylinder(d = 10, h = 3); } }
+// ACABAMENTO (07/12): a janela da tela leva um VIDRO de acrílico fumê de 1,5 mm, curvo, rente à casca (R2 − 0,2), colado com
+// silicone neutro nos lados da janela e na frente da tela (que fica logo atrás). Antes a tela ficava 2,4 mm para dentro e a
+// janela parecia um buraco. A_TELA = meia abertura da janela (graus), a mesma do corte da casca.
+A_TELA = 14.3 * 140 / R2;
+module vidro_tela() translate([0, 0, Z_COROA + 5]) rotate(-90 - A_TELA + 0.12) rotate_extrude(angle = 2 * A_TELA - 0.24, $fn = 1440) translate([R2 - 1.7, 0]) square([1.5, 32.8]);   // liso (o arco() padrão saía facetado)   // comprado: acrílico fumê 1,5 mm cortado a laser e curvado
+module mascara_tela() difference() {   // serigrafia preta (0,1) na face de trás do vidro: só a área ativa da tela fica aberta (58 × 22)
+  translate([0, 0, Z_COROA + 5]) arco(-90 - A_TELA + 0.12, -90 + A_TELA - 0.12, R2 - 1.72, R2 - 1.95, 32.8);
+  translate([0, 0, Z_COROA + 11]) arco(-90 - 29 / R2 * 180 / PI, -90 + 29 / R2 * 180 / PI, R2, R2 - 3, 22); }
+GRAVA = "AUTOREEFLAB"; GRAVA_A0 = -90 + A_TELA + 4; GRAVA_PASSO = 4.6;      // gravação na coroa, à direita da tela: letra 4,5, espaçada
+module gravacao_coroa() for (k = [0:len(GRAVA) - 1]) rotate(GRAVA_A0 + (k + 0.5) * GRAVA_PASSO / R2 * 180 / PI)
+  translate([R2 - 0.6, 0, Z_COROA + 22]) rotate([90, 0, 90]) rotulo(GRAVA[k], 4.5, 1);   // baixo-relevo de 0,6 (tom sobre tom)
+// PASSA-FIOS (comprados, borracha nitrílica preta): fecham os furos da EC (Ø20) e do pH (Ø15) na tampa das sondas: a sonda
+// passa pelo miolo (Ø16,4 para a capa Ø16 da EC; Ø12,4 para o pH Ø12), a luz e a gota não. Aba de 0,6 por cima da tampa.
+module passa_fio(r, ri) difference() { union() { translate([0, 0, 0.2]) cylinder(r = r - 0.1, h = 4.8, $fn = 64); translate([0, 0, 5]) cylinder(r1 = r + 1.2, r2 = r + 0.8, h = 0.6, $fn = 64); }
+  translate([0, 0, -1]) cylinder(r = ri, h = 8, $fn = 48); }
+module passa_fios_sondas() { translate([EC_XY[0], EC_XY[1], 0]) passa_fio(10, 8.2); translate(cel_pt(0, PH_D3[0], PH_D3[1], 0)) passa_fio(7.5, 6.2); }
 module coroa_modulo() translate([0, 0, SOBE_COROA]) {
   abre() color(C_CASCA) coroa_piso();
   abre() color(C_CASCA) coroa_casca();
   abre() color(C_CASCA) translate([0, 0, Z_COROA + H_COROA - 5 + MAN * 30]) tampa_sondas();
-  color(C_LUZ) translate([0, 0, Z_COROA + H_COROA - 1.2]) anel(R_TAMPA + 3, R_TAMPA + 0.4, 1.4);   // anel de status em volta da tampa
-  color("#0c1414") translate(pol(R2 - 2.4, -90, Z_COROA + 22)) cube([62, 1.2, 26], center = true);
-  color(C_LUZ) translate([0, 0, Z_COROA - 1.6]) anel(R2 + 0.2, R2 - 2, 1.6);
+  if (D_) color("#141818") translate([0, 0, Z_COROA + H_COROA - 5 + MAN * 30]) passa_fios_sondas();   // acabamento: passa-fio de borracha em cada furo
+  color(C_ESC) translate([0, 0, Z_COROA + H_COROA - 1.2]) anel(R_TAMPA + 3, R_TAMPA + 0.4, 1.4);   // anel em volta da tampa (07/12: grafite, a pedido; combina com os passa-fios)
+  if (D_) color("#7CFC9A") translate(pol(R2 - 3, -90, Z_COROA + 22)) rotate([90, 0, 0]) cylinder(d = 5, h = 6, center = true, $fn = 24);   // D5: LED de estado 5 mm difuso (a torre não tem tela própria)
+  else color("#0c1414") translate(pol(R2 - 2.6, -90, Z_COROA + 22)) cube([66, 1.2, 30], center = true);                     // tela com moldura preta (66 × 30; área ativa 58 × 22), colada atrás do vidro
+  if (mostrar_acrilico && !D_) color([0.04, 0.05, 0.05, 0.75]) vidro_tela();                                                  // acabamento: vidro fumê RENTE na janela (antes: buraco)
+  color(C_ESC) translate([0, 0, Z_COROA - 1.6]) anel(R2 + 0.2, R2 - 2, 1.6);   // filete da coroa (07/12: grafite, a pedido do usuário)
   color("#222") translate(pol(R2 - 2, 90, Z_COROA + 14)) rotate(90) cube([9, 3, 3.2], center = true);
   if (mostrar_eletronica) translate([0, 0, Z_COROA + 6]) eletronica();
   if (mostrar_eletronica && mostrar_mangueiras && SOBE_COROA == 0) cabos_coroa();
@@ -956,7 +1002,34 @@ module coroa_modulo() translate([0, 0, SOBE_COROA]) {
 // PLACA DA COROA (anel, placa perfurada): cada cassete tem o seu CONECTOR na borda (em cima do furo do piso) e os SEUS 2 DRV8833
 // logo ao lado (cassete de trás = DRV 1–2, canais 1–4; os outros em ordem). ENERGIA: 12 V entra pela chaminé → fusível 2 A →
 // step-down 5 V (Pico, lógica) e step-down 3,6 V → TRILHO de 3,6 V em anel (VM dos 10 DRV8833) + GND em anel; agitadores direto em 12 V.
-module eletronica() {
+// D5 (19/12/2026): CINCO PLACAS PERFURADAS 7 × 9 no lugar do anel (o anel R60–168 não sai de placa comprável). Placa PRINCIPAL
+// na frente (−90°, atrás do LED de estado): Pico W, TCA9548A, 2 NAU7802 (fios da balança no próprio módulo), 2 AO3400, 2 MP1584, PTC,
+// JST de 5 vias por célula; os EZO ligam no B2 da U4. Quatro placas de
+// PAR, cada uma entre os 2 cassetes que comanda: 1 MCP23017 + 4 DRV8833 + 2 JST XH 8 (J1 = cassete anti-horário, porta A;
+// J2 = horário, porta B). Entre as placas, só o BARRAMENTO de 5 vias (GND, 3,3 V, 3,6 V, SDA, SCL), de placa em placa.
+// Posição: placas_coroa_dados.scad (gerado por _ferramentas/protoboard/torre_placas.py, que também desenha a montagem em
+// ../placas.html). Ângulos: U1 −20° (K3+K2), U2 51° (K1+K8), U3 129° (K5+K4), U4 201° (K7+K6); folga ≥ 5,7 mm aos furos do
+// piso e ≥ 5,5 mm dos postes às emendas dos setores (COROA_CORTE). Cada placa em 4 postes Ø7 × 6 com inserto M3, parafuso M3 × 6.
+include <placas_coroa_dados.scad>
+PL_Z = 6; PL_FURO = 3.5;                                  // vão piso–placa; furo da placa a 3,5 das bordas
+function pl_mundo(p, v) = rz(p[1], [p[2] + v[0], v[1], v[2]]);   // local da placa (x radial, y tangente) → mundo
+PL_POSTES = [for (p = PLACAS_COROA, sx = [-1, 1], sy = [-1, 1]) pl_mundo(p, [sx * (PL_DIM[0] / 2 - PL_FURO), sy * (PL_DIM[1] / 2 - PL_FURO), 0])];
+module postes_placas() for (q = PL_POSTES) translate([q[0], q[1], Z_COROA - 0.01]) cylinder(d = 7, h = PL_Z + 0.01, $fn = 24);
+module furos_postes() for (q = PL_POSTES) translate([q[0], q[1], Z_COROA + PL_Z - 7]) cylinder(d = 4.0, h = 7.01, $fn = 20);
+// J de cada cassete (K1…K8 = índice de ANG_CAS): [placa, lado] (lado +1 = J1, −1 = J2)
+CAS_PLACA = [[2, 1], [1, -1], [1, 1], [3, -1], [3, 1], [4, -1], [4, 1], [2, -1]];
+function pl_jst(c) = let(p = PLACAS_COROA[CAS_PLACA[c][0]], cx = PL_PECAS_PAR[CAS_PLACA[c][1] > 0 ? 0 : 1])
+  pl_mundo(p, [(cx[0][0] + cx[1][0]) / 2, (cx[0][1] + cx[1][1]) / 2, 0]);
+module placas_coroa() for (p = PLACAS_COROA) rotate(p[1]) translate([p[2], 0, 0]) {
+  color("#1f5fa8") difference() {
+    translate([-PL_DIM[0] / 2, -PL_DIM[1] / 2, 0]) cube([PL_DIM[0], PL_DIM[1], 1.6]);
+    for (sx = [-1, 1], sy = [-1, 1]) translate([sx * (PL_DIM[0] / 2 - PL_FURO), sy * (PL_DIM[1] / 2 - PL_FURO), -1]) cylinder(d = 3.2, h = 4, $fn = 16);
+  }
+  for (c = p[0] == "principal" ? PL_PECAS_PRINCIPAL : PL_PECAS_PAR) color(c[3]) translate([c[0][0], c[0][1], 1.6]) cube([c[1][0] - c[0][0], c[1][1] - c[0][1], c[2]]);
+  for (sx = [-1, 1], sy = [-1, 1]) color("#9aa3a8") translate([sx * (PL_DIM[0] / 2 - PL_FURO), sy * (PL_DIM[1] / 2 - PL_FURO), 1.6]) cylinder(d = 5.5, h = 2, $fn = 16);   // M3 × 6
+}
+module eletronica() if (D_) placas_coroa(); else eletronica_anel();
+module eletronica_anel() {
   color("#d9c27a") anel(118 + DK, D_ ? R_TAMPA - 2 : 26, 1.6);   // D3: furo do meio R60 (as sondas da T e a de EC passam por ele)
   color("#d35400") translate([0, 0, 1.6]) anel(86, 84, 0.3);                                                       // trilho 3,6 V (VM)
   color("#222") translate([0, 0, 1.6]) anel(81, 79, 0.3);                                                          // GND
@@ -989,10 +1062,22 @@ module eletronica_d3() {
 }
 // cabos curtos: conector do cassete → furo do piso da coroa → conector da placa (8 fios); e a entrada da chaminé
 module cabos_coroa() {
-  for (c = [0:NC - 1]) color("#3a3a3a") mangueira([pol(R_CAS + 13.9, ANG_CAS[c] + A_CON, Z_MINI[1] + 27.5), pol(R_CAS + 12, ANG_CAS[c] + A_CON, Z_COROA - 2),
+  if (D_) for (c = [0:NC - 1]) let(j = pl_jst(c)) color("#3a3a3a")       // D5: do furo do piso ao J da placa de par
+    mangueira([pol(R_CAS + 13.9, ANG_CAS[c] + A_CON, Z_MINI[1] + 27.5), pol(R_CAS + 12, ANG_CAS[c] + A_CON, Z_COROA - 2),
+               pol(R_CAS + 9, ANG_CAS[c] + A_CON, Z_COROA + PL_Z + 9), [j[0], j[1], Z_COROA + PL_Z + 9]], 4);
+  else for (c = [0:NC - 1]) color("#3a3a3a") mangueira([pol(R_CAS + 13.9, ANG_CAS[c] + A_CON, Z_MINI[1] + 27.5), pol(R_CAS + 12, ANG_CAS[c] + A_CON, Z_COROA - 2),
                                              pol(112 + DK, ANG_CAS[c] + A_CON, Z_COROA + 8)], 4);
-  color("#1b1b1b") mangueira([pol(R_CABO[0], A_CHAMINE, Z_COROA - 4), pol(R_CABO[0], A_CHAMINE, Z_COROA + 2), pol(112 + DK, A_CHAMINE, Z_COROA + 8)], 5);
-  if (D_) for (c = [0:1]) color(["#16a085", "#2c3e50"][c]) mangueira(via_cabo_cel(c), D_CABO_CEL);   // D3: cabo de cada célula
+  if (D_) let(B = [for (p = PLACAS_COROA) pl_mundo(p, [-PL_DIM[0] / 2 + 3, 0, Z_COROA + PL_Z + 4])])   // D5: barramento de 5 vias, placa a placa
+    color("#f2c400") mangueira([B[0], B[1], B[2], pol(76, 90, Z_COROA + PL_Z + 4), B[3], B[4]], 3.5);   // passa por dentro dos cabos das células (R86)
+  if (!D_) color("#1b1b1b") mangueira([pol(R_CABO[0], A_CHAMINE, Z_COROA - 4), pol(R_CABO[0], A_CHAMINE, Z_COROA + 2), pol(112 + DK, A_CHAMINE, Z_COROA + 8)], 5);
+  // D5: 12 V da chaminé e os 2 cabos das células vão à placa PRINCIPAL (frente) pelo piso, num arco por dentro das placas (R66,
+  // passando por 180°): entrada (12 V, GND, vazamento, encaixe) e um JST de 5 vias por célula (a balança vai direto no NAU7802)
+  if (D_) let(zc = Z_COROA + 3, arco = [for (a = [100:10:260]) pol(66, a, zc)]) {
+    color("#1b1b1b") mangueira(concat([pol(R_CABO[0], A_CHAMINE, Z_COROA - 4), pol(R_CABO[0], A_CHAMINE, zc), pol(150, A_CHAMINE, zc)], arco,
+                                      [pl_mundo(PLACAS_COROA[0], [-36, -24, zc]), pl_mundo(PLACAS_COROA[0], [-31, -24, Z_COROA + PL_Z + 9])]), 5);   // entrada (linha 26)
+    for (c = [0:1]) color(["#16a085", "#2c3e50"][c]) mangueira(concat(via_cabo_cel(c), [pol(62 + 3 * c, 95 - 10 * c, zc)], [for (a = arco) a + [0, 0, 1 + 5 * c] - [0, 0, 0]],
+                                      [pl_mundo(PLACAS_COROA[0], [-36, 20.3 - 35.5 * c, zc + 3]), pl_mundo(PLACAS_COROA[0], [-20, 20.3 - 35.5 * c, Z_COROA + PL_Z + 9])]), D_CABO_CEL);   // JST de 5 vias da célula
+  }
 }
 // D3: CABO DE CADA CÉLULA (Ø5, ESTIMADO): AS7341 (PH2.0, 6 vias: 3V3, GND, SDA, SCL, INT, LDR do LED) + LED (2) + DS18B20 (3) +
 // ventoinha (2) + TAL221 (4 fios ao NAU7802 da placa) = 17 condutores de 26–28 AWG. Sai de trás do suporte (meia altura), sobe 30,
@@ -1034,7 +1119,7 @@ function _gav(v, ag) = [for (i = [0:N_F - 1]) if (FR[i][2] == v && (search(FR[i]
 function _bra(v) = [for (i = [0:N_F - 1]) if (FR[i][2] == v) i];
 function _ns(p, n) = [for (k = [0:n - 1]) [str(p, k), 1, "impressa"]];
 LISTA_PECAS = concat(_ns("prato_setor_", 6), [["poste_fixo", 1, "impressa"], ["rolamento", 1, "comprada"]],
-  _ns("base_setor_", 6), [["trava_giro", 1, "impressa"]], _ns("piso_setor_", len(PISO_CORTE)), [["coluna_central", 1, "impressa"], ["coluna", N_F, "impressa"]],
+  _ns("base_setor_", 6), [["trava_giro", 1, "impressa"]], _ns("piso_setor_", len(PISO_CORTE)), [["coluna_meio", 1, "impressa"], ["coluna", N_F, "impressa"]],
   [["berco_30", len(_gav(30, false)), "impressa"], ["berco_30_ag", len(_gav(30, true)), "impressa"], ["berco_60", len(_gav(60, false)), "impressa"],
    ["berco_60_ag", len(_gav(60, true)), "impressa"], ["braco_30", len(_bra(30)), "impressa"], ["braco_60", len(_bra(60)), "impressa"]],
   _ns("ombro_setor_", len(OMBRO_CORTE)), _ns("deck_terco_", len(DECK_CORTE)), [["canaleta", 1, "impressa"]], _ns("tambor_setor_", len(TAMBOR_CORTE)), _ns("tambor_anel_", len(TOPO_CORTE)),
@@ -1047,7 +1132,7 @@ module G() translate([0, 0, H_GIRO]) children();
 module montada(n, k = 0) {
   if (MARCO) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
   if (setor(n, "prato_setor_") >= 0) let(s = setor(n, "prato_setor_")) fatia(s * 60, s * 60 + 60) difference() { prato_sem_cor(); if (s != 1) translate([0, 0, -10]) cylinder(r = 500, h = 10); }
-  else if (n == "poste_fixo") poste_central();
+  else if (n == "poste_fixo") poste_meio();
   else if (n == "rolamento") difference() {   // anel de baixo + anel de cima + esferas, como um bloco (cravado: não se separa)
     translate([0, 0, 6]) anel(R_ROL[1], R_ROL[0], 8);
     for (f = F_PRATO_ROL) translate([f[1][0], f[1][1], 5]) { cylinder(d = 3.4, h = 6, $fn = 16); translate([0, 0, 4.6]) cylinder(d = 7, h = 10, $fn = 24); }
@@ -1056,7 +1141,7 @@ module montada(n, k = 0) {
   else if (setor(n, "base_setor_") >= 0) G() fatia(setor(n, "base_setor_") * 60 + BASE_A0, setor(n, "base_setor_") * 60 + 60 + BASE_A0) base_sem_cor();
   else if (n == "trava_giro") G() trava_giro();
   else if (setor(n, "piso_setor_") >= 0) G() fatia_lista(PISO_CORTE, setor(n, "piso_setor_")) piso_sem_cor();
-  else if (n == "coluna_central") G() coluna_central();
+  else if (n == "coluna_meio") G() coluna_meio();
   else if (n == "coluna") G() coluna(k);
   else if (n == "berco_30") let(i = _gav(30, false)[k]) G() rotate(ang_fr(i)) gaveta_berco(i);
   else if (n == "berco_30_ag") let(i = _gav(30, true)[k]) G() rotate(ang_fr(i)) gaveta_berco(i);
@@ -1125,7 +1210,7 @@ module peca(n) {
   else if (n == "trava_giro") rotate([180, 0, 0]) rotate(80) translate([0, 0, -H_GIRO]) montada(n);   // placa na mesa
   else if (setor(n, "base_setor_") >= 0) let(s = setor(n, "base_setor_")) translate([0, 0, H_BASE]) rotate([180, 0, 0]) rotate(-s * 60 - 30 - BASE_A0) translate([0, 0, -H_GIRO]) montada(n);   // r18g: de cabeça para baixo (tampo na mesa: antes o tampo atravessava 40 mm no ar entre as nervuras)
   else if (setor(n, "piso_setor_") >= 0) rotate(-meio(PISO_CORTE, setor(n, "piso_setor_"))) translate([0, 0, -H_GIRO - H_BASE]) montada(n);
-  else if (n == "coluna_central") translate([0, 0, -H_GIRO - H_BASE]) montada(n);
+  else if (n == "coluna_meio") translate([0, 0, -H_GIRO - H_BASE]) montada(n);
   else if (n == "coluna") rotate([90, 0, 0]) rotate(-(ang_fr(0) + AB)) translate([0, 0, -H_GIRO - Z_PISO]) montada(n);   // r18g: deitada na face do lado (em pé eram 132 mm sobre 83 mm²)                        // em pé
   else if (n == "berco_30" || n == "berco_30_ag" || n == "berco_60" || n == "berco_60_ag")
     let(i = n == "berco_30" ? _gav(30, false)[0] : n == "berco_30_ag" ? _gav(30, true)[0] : n == "berco_60" ? _gav(60, false)[0] : _gav(60, true)[0])

@@ -56,7 +56,7 @@ for nome, d, pts, lim in CABOS:
     if lim > 0:
         ok = L <= lim - 40; prob += not ok
         print(f"   {nome:36s} {L:6.0f} mm de {lim} → sobra {lim - L:4.0f} mm {'ok' if ok else 'NÃO CABE'}")
-    else: print(f"   {nome:36s} {L:6.0f} mm (cortado na medida; vai até a central)")
+    else: print(f"   {nome:36s} {L:6.0f} mm (cortado na medida; vai até a caixa de energia)")
 print(f"\n{len(ruins)} pares com folga < 0,5 mm")
 print("RESULTADO:", "FOLGA OK (todos ≥ 0,5 mm)" if prob == 0 else f"{prob} problemas")
 sys.exit(0 if prob == 0 else 1)

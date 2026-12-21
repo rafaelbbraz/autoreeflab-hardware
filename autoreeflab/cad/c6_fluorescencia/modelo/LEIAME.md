@@ -300,7 +300,7 @@ O `validar_juntas.py` exige que só estes movimentos fiquem livres:
 | Manga de silicone preto (tubo FEP na tampa) | — | — | 2 × 10 mm | ESTIMADO |
 | Conector JST PH 4 vias (placa + cabo) | JST | B4B-PH-K + PHR-4 | 4 + 4 | catálogo JST |
 | Cabo 4 × 26 AWG / 2 × 26 AWG | — | — | 2 × 0,3 m / 2 × 0,3 m | ESTIMADO |
-| Cabo 2 × 0,5 mm² (24 V) | — | Ø5 | até a central | ESTIMADO |
+| Cabo 2 × 0,5 mm² (24 V) | — | Ø5 | até a fonte de 24 V | ESTIMADO |
 | Inserto de latão M3 | ruthex | RX-M3x5,7 | 41 | (o da torre) |
 | Parafuso inox A4 M3 panela | — | ISO 7045: × 6 (8), × 8 (4), × 10 (2), × 16 (4), × 25 (4), × 28 (3) | 25 | norma |
 | Parafuso inox A4 M3 escareado | — | ISO 10642: × 10 (12), × 8 (4) | 16 | norma |

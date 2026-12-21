@@ -1,111 +1,101 @@
-"""Testes do firmware no PC: CPython + shims (utime, machine, network) + HAL falsa. Cada mensagem que o firmware
-manda é conferida no schema do contrato e no CRC pelo próprio contrato/validar.py."""
+"""Firmware tests on the PC: CPython + shims (utime, machine, network) + fake HAL. Every message the firmware sends is
+checked against the contract schema and CRC by contract/validate.py itself."""
 import json
 import os
 import sys
 
 import pytest
 
-AQUI = os.path.dirname(os.path.abspath(__file__))
-FIRMWARE = os.path.dirname(AQUI)
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIRMWARE = os.path.dirname(HERE)
 SOFTWARE = os.path.dirname(FIRMWARE)
-sys.path[:0] = [os.path.join(FIRMWARE, "shims"), FIRMWARE, os.path.join(SOFTWARE, "contrato"), os.path.join(SOFTWARE, "edge")]
+sys.path[:0] = [os.path.join(FIRMWARE, "shims"), FIRMWARE, os.path.join(SOFTWARE, "contract")]
 
 import utime  # noqa: E402
-import validar  # noqa: E402  (contrato/validar.py, importável desde o 1.1)
-from arl import inicio  # noqa: E402
-from arl.hal_falsa import HalFalsa  # noqa: E402
-from arl.transporte import Memoria  # noqa: E402
+import validate  # noqa: E402  (contract/validate.py)
+from arl import startup  # noqa: E402
+from arl.hal_fake import HalFake  # noqa: E402
+from arl.transport import MemoryTransport  # noqa: E402
 
 
-def conferir(linha):
-    """linha do firmware → dict; falha o teste se não passar no contrato (schema + CRC)"""
-    m = json.loads(linha)
-    e = validar.erros("mensagem", m)
-    assert not e, (e, linha)
+def check(line):
+    """firmware line → dict; fails the test if it does not pass the contract (schema + CRC)"""
+    m = json.loads(line)
+    e = validate.errors("message", m)
+    assert not e, (e, line)
     return m
 
 
-class Central:
-    """faz o papel da central (Edge) no transporte em memória"""
+class Controller:
+    """plays the command sender (the protocol executor) on the in-memory transport"""
 
-    def __init__(self, nucleo, tr, dev):
-        self.n, self.tr, self.dev = nucleo, tr, dev
+    def __init__(self, core, tr, dev):
+        self.n, self.tr, self.dev = core, tr, dev
         self.seq, self.ncmd = 0, 0
-        self._ms_vida = 0
 
-    def linha(self, tipo, v=None, **campos):
+    def line(self, mtype, v=None, **fields):
         self.seq += 1
-        m = validar.assinar({"v": v or validar.VERSAO, "dev": self.dev, "seq": self.seq, "tipo": tipo, **campos})
+        m = validate.sign({"v": v or validate.VERSION, "dev": self.dev, "seq": self.seq, "type": mtype, **fields})
         return json.dumps(m, separators=(",", ":"), ensure_ascii=False)
 
-    def novo_id(self):
+    def new_id(self):
         self.ncmd += 1
-        return "c-teste-%04d" % self.ncmd
+        return "c-test-%04d" % self.ncmd
 
-    def entrar_cmd(self, acao, args=None, cid=None):
-        cid = cid or self.novo_id()
-        corpo = {"id": cid, "acao": acao}
+    def feed_cmd(self, action, args=None, cid=None):
+        cid = cid or self.new_id()
+        body = {"id": cid, "action": action}
         if args is not None:
-            corpo["args"] = args
-        self.tr.entrar(self.linha("cmd", **corpo))
+            body["args"] = args
+        self.tr.feed(self.line("cmd", **body))
         return cid
 
-    def cmd(self, acao, args=None, cid=None):
-        """manda um comando, roda o firmware até responder; devolve as mensagens novas (já conferidas)"""
-        n0 = len(self.tr.saidas)
-        self.entrar_cmd(acao, args, cid)
-        self.n.passo()
-        return [conferir(x) for x in self.tr.saidas[n0:]]
+    def cmd(self, action, args=None, cid=None):
+        """sends a command, runs the firmware until it answers; returns the new messages (already checked)"""
+        n0 = len(self.tr.outputs)
+        self.feed_cmd(action, args, cid)
+        self.n.step()
+        return [check(x) for x in self.tr.outputs[n0:]]
 
-    def saidas(self, desde=0):
-        return [conferir(x) for x in self.tr.saidas[desde:]]
+    def outputs(self, since=0):
+        return [check(x) for x in self.tr.outputs[since:]]
 
-    def vida_automatica(self, periodo_ms=1000):
-        """manda `vida` a cada periodo_ms do relógio falso (como o Edge a cada 1 s)"""
-        def gancho():
-            self._ms_vida += 1
-            if self._ms_vida >= periodo_ms:
-                self._ms_vida = 0
-                self.tr.entrar(self.linha("vida", t_ms=0))
-        utime.ao_avancar(gancho)
+    def at_ms(self, ms, f):
+        """runs f() once, when the fake clock has moved ms from now"""
+        state = {"n": 0, "done": False}
 
-    def no_ms(self, ms, f):
-        """roda f() uma vez, quando o relógio falso tiver andado ms a partir de agora"""
-        estado = {"n": 0, "feito": False}
-
-        def gancho():
-            estado["n"] += 1
-            if not estado["feito"] and estado["n"] >= ms:
-                estado["feito"] = True
+        def hook():
+            state["n"] += 1
+            if not state["done"] and state["n"] >= ms:
+                state["done"] = True
                 f()
-        utime.ao_avancar(gancho)
+        utime.on_advance(hook)
 
 
 @pytest.fixture(autouse=True)
-def relogio_falso():
-    utime.usar_falso()
+def fake_clock():
+    utime.use_fake()
     yield
-    utime.usar_real()
+    utime.use_real()
 
 
 @pytest.fixture
-def montar():
-    """montar('torre', **troca_de_config) → (nucleo, hal, central). Já conectado (ola/cap/reinicio na saída)."""
-    def _m(instrumento="torre", vazao=None, conectar=True, **cfg):
-        c = inicio.config(instrumento)
+def assemble():
+    """assemble('tower', **config_overrides) → (core, hal, controller). Already connected (hello/cap/restart in the output)."""
+    def _a(instrument="tower", flow=None, connect=True, **cfg):
+        c = startup.config(instrument)
         for k, v in cfg.items():
             setattr(c, k, v)
-        hal = HalFalsa(c, vazao=vazao)
-        tr = Memoria()
-        n = inicio.montar(c, hal, tr)
-        central = Central(n, tr, c.DEV)
-        if conectar:
-            tr.conectar()
-            n.passo()
-        return n, hal, central
-    return _m
+        hal = HalFake(c, flow=flow)
+        tr = MemoryTransport()
+        n = startup.assemble(c, hal, tr)
+        ctl = Controller(n, tr, c.DEV)
+        if connect:
+            tr.connect()
+            n.step()
+        return n, hal, ctl
+    return _a
 
 
-def ack_de(msgs):
-    return next(m for m in msgs if m["tipo"] in ("ack", "err"))
+def reply_of(msgs):
+    return next(m for m in msgs if m["type"] in ("ack", "err"))

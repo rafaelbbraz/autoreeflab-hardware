@@ -3,8 +3,7 @@
 // encostado no vidro (mata o reflexo da sala), presa num tubo que desce do teto (planta B3: braço do teto).
 // Conta (verificar.py / LEIAME): com a lente a 60 mm do vidro de 12, a Wide cobre 1413 × 757 mm no fundo (500 mm) e
 // 2 câmeras cobrem os 1840 mm; a normal (66° × 41°) precisaria de 3.
-// Por que Pi Zero 2 W em cada câmera: a central de visão fica na bancada seca (parede oeste, B3), longe demais para o
-// cabo de fita da câmera; a Zero manda a imagem pela rede.
+// Por que Pi Zero 2 W em cada câmera: a Zero manda a imagem pelo Wi-Fi da casa direto ao Core, onde a classificação roda.
 // CARTÃO DE COR submerso no canto do quadro, preso por dentro do vidro com ímã (como um limpador magnético): a cor de
 // referência fica sob a MESMA luz dos corais (doc 08). Material do cartão: PP laminado ou cartela subaquática
 // comercial (a definir), nada de metal exposto na água.

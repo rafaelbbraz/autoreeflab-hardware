@@ -1,18 +1,18 @@
-"""Shim do `machine` do MicroPython para o PC. SÓ PARA O PC. O firmware real usa a HAL do Pico (hal_pico.py); no PC
-quem trabalha é a HAL falsa, que não toca nestas classes. Elas existem para o hal_pico.py poder ser IMPORTADO nos
-testes (confere sintaxe e nomes) sem placa."""
+"""MicroPython `machine` shim for the PC. PC ONLY. The real firmware uses the Pico HAL (hal_pico.py); on the PC the
+fake HAL does the work and does not touch these classes. They exist so hal_pico.py can be IMPORTED in the tests
+(checks syntax and names) without a board."""
 import utime
 
 PWRON_RESET, WDT_RESET, SOFT_RESET, HARD_RESET = 1, 3, 5, 6
-_causa = PWRON_RESET
+_cause = PWRON_RESET
 
 
 def reset_cause():
-    return _causa
+    return _cause
 
 
 def reset():
-    raise SystemExit("machine.reset() no PC")
+    raise SystemExit("machine.reset() on the PC")
 
 
 def unique_id():
@@ -22,8 +22,8 @@ def unique_id():
 class Pin:
     IN, OUT, PULL_UP, PULL_DOWN = 0, 1, 1, 2
 
-    def __init__(self, n, modo=0, pull=None, value=None):
-        self.n, self.modo, self.pull = n, modo, pull
+    def __init__(self, n, mode=0, pull=None, value=None):
+        self.n, self.mode, self.pull = n, mode, pull
         self._v = value if value is not None else (1 if pull == Pin.PULL_UP else 0)
 
     def value(self, v=None):
@@ -39,22 +39,22 @@ class Pin:
 
 
 class SPI:
-    """SPI falso: guarda o que foi escrito; read() devolve `resposta` (para o teste do ADS1220)."""
+    """fake SPI: keeps what was written; read() returns `response` (for the ADS1220 test)."""
     def __init__(self, id=0, baudrate=1000000, polarity=0, phase=0, sck=None, mosi=None, miso=None):
         self.id, self.baudrate, self.polarity, self.phase = id, baudrate, polarity, phase
-        self.escritas = []
-        self.resposta = b"\x00\x00\x00"
+        self.writes = []
+        self.response = b"\x00\x00\x00"
 
     def write(self, buf):
-        self.escritas.append(bytes(buf))
+        self.writes.append(bytes(buf))
 
     def read(self, n, *_):
-        return self.resposta[:n]
+        return self.response[:n]
 
 
 class PWM:
-    def __init__(self, pino, freq=1000, duty_u16=0):
-        self.pino, self._f, self._d = pino, freq, duty_u16
+    def __init__(self, pin, freq=1000, duty_u16=0):
+        self.pin, self._f, self._d = pin, freq, duty_u16
 
     def freq(self, f=None):
         if f is None:
@@ -74,37 +74,37 @@ class I2C:
     def scan(self):
         return []
 
-    def writeto(self, end, buf):
-        raise OSError(19, "sem I2C no PC")
+    def writeto(self, addr, buf):
+        raise OSError(19, "no I2C on the PC")
 
-    def readfrom(self, end, n):
-        raise OSError(19, "sem I2C no PC")
+    def readfrom(self, addr, n):
+        raise OSError(19, "no I2C on the PC")
 
-    def writeto_mem(self, end, reg, buf):
-        raise OSError(19, "sem I2C no PC")
+    def writeto_mem(self, addr, reg, buf):
+        raise OSError(19, "no I2C on the PC")
 
-    def readfrom_mem(self, end, reg, n):
-        raise OSError(19, "sem I2C no PC")
+    def readfrom_mem(self, addr, reg, n):
+        raise OSError(19, "no I2C on the PC")
 
 
 class WDT:
-    """Vigia falso: guarda a última alimentação. expirou() diz se o Pico teria reiniciado."""
-    ultimo = None
+    """fake watchdog: keeps the last feed. expired() tells whether the Pico would have reset."""
+    last = None
 
     def __init__(self, id=0, timeout=8000):
         if timeout > 8388:
-            raise ValueError("RP2040: timeout máximo 8388 ms")
+            raise ValueError("RP2040: maximum timeout 8388 ms")
         self.timeout = timeout
-        self.alimentacoes = 0
+        self.feeds = 0
         self._t = utime.ticks_ms()
-        self.maior_intervalo = 0
-        WDT.ultimo = self
+        self.longest_gap = 0
+        WDT.last = self
 
     def feed(self):
-        agora = utime.ticks_ms()
-        self.maior_intervalo = max(self.maior_intervalo, utime.ticks_diff(agora, self._t))
-        self._t = agora
-        self.alimentacoes += 1
+        now = utime.ticks_ms()
+        self.longest_gap = max(self.longest_gap, utime.ticks_diff(now, self._t))
+        self._t = now
+        self.feeds += 1
 
-    def expirou(self):
+    def expired(self):
         return utime.ticks_diff(utime.ticks_ms(), self._t) > self.timeout
