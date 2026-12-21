@@ -8,7 +8,10 @@ TAMPA_Z_D = 97; BB_H_D = 22; BB_D_D = 46; R_PORTA_D = 19; PH_XY_D = [0, 7.2]; PH
 // D3 (05/12): DOIS blocos, um por célula (T: 12 portas; C: 15), cada um com 1 sucção no centro do grupo de bicos (0; −2,5), como
 // no camara.scad. O anel de Ø4 da D2 (bicos 12–18) saiu: ele ficava a 0,1 mm do furo da sucção. Bicos 0–11 no anel R4,6 (o do
 // camara.scad); 12 em diante num arco R7 de −70° a +35° (longe da sonda de pH em (0; 7,2) e do respiro em (−7; 7)).
+// D6 (21/12): a C passou a 17 portas (padrão, canal 30): o 17º bico (j = 16) fica no arco R7 em +50°, ponto (4,5; 2,9): ~2,5 mm de
+// parede até o furo da sonda de pH (tampado na C) e longe do respiro. Os outros bicos não mudam.
 function bico_d(j) = j < 12 ? [4.6 * cos(j * 30), -2.5 + 4.6 * sin(j * 30)]
+                   : j == 16 ? [7.0 * cos(50), -2.5 + 7.0 * sin(50)]
                    : [7.0 * cos(-70 + (j - 12) * 15), -2.5 + 7.0 * sin(-70 + (j - 12) * 15)];
 module bloco_bicos_d(portas, succao) translate([0, 0, TAMPA_Z_D]) {
   color("#e8e2d0") difference() {

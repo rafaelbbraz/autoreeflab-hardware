@@ -8,15 +8,17 @@
 #   GET  /status  JSON {"state": waiting|done|error, "error", "device_id", "ap", "ssid"}
 #   anything else → 302 to / (helps phones that probe for a captive portal)
 # Errors go back to the form with the message: wifi_failed, invalid_code, expired_code, device_owned, no_internet
-# (spec) plus invalid_request (claim 422: generic setup error) and rate_limited (claim 429: try again in a minute).
-# The visible text comes from portal_text.TEXT (data table); nothing user-facing is written here.
+# (spec) plus invalid_request (claim 422: generic setup error), rate_limited (claim 429: try again in a minute) and
+# tls_failed (the Core certificate did not verify: http_client.TLSError). Before the claim the clock is set (NTP):
+# HTTPS checks the certificate dates. Every standalone kind (tower, probes, fluorometer, power-box) uses this portal.
+# The visible text comes from portal_text (data table, per kind); nothing user-facing is written here.
 # HttpServer: non-blocking, a few clients at a time, one request per connection (same style as the old TcpServer).
 import json
 import socket
 import errno
 import arl
 from arl import clock, http_client
-from arl.portal_text import TEXT
+from arl.portal_text import text_for
 
 JOIN_MS = 20000
 JOIN_POLL_MS = 200
@@ -61,8 +63,11 @@ def escape(s):
 
 # ====================================================================================================== portal logic
 class Portal:
-    def __init__(self, settings, sta, ap, model, default_core_url=None, request=None, wait=None, kind="tower"):
+    def __init__(self, settings, sta, ap, model, default_core_url=None, request=None, wait=None, kind="tower",
+                 sync_time=None):
         self.settings, self.sta, self.ap, self.model, self.kind = settings, sta, ap, model, kind
+        self.text = text_for(kind)
+        self.sync_time = sync_time      # sets the clock before the claim (HTTPS checks the certificate dates)
         self.default_core_url = default_core_url or settings.get("core_url")
         self.request = request or http_client.request
         self.wait = wait or clock.sleep
@@ -152,10 +157,17 @@ class Portal:
         if not code:
             return self._fail("invalid_code")
         self.state = "claiming"
+        if self.sync_time is not None:
+            try:
+                self.sync_time()
+            except Exception:
+                pass                         # no NTP: plain http works; https then fails as tls_failed
         try:
             r = self.request("POST", url + "/api/device/claim", timeout_s=5, retries=1, sleep=self.wait,
                              json_body={"code": code, "device_id": self.settings.device_id, "kind": self.kind,
                                         "model": self.model, "firmware": arl.FIRMWARE})
+        except http_client.TLSError:
+            return self._fail("tls_failed")
         except (OSError, ValueError):
             return self._fail("no_internet")
         if r.status not in (200, 201):
@@ -180,10 +192,10 @@ class Portal:
                 "button{margin-top:18px;width:100%%;padding:12px;font-size:16px;background:#2b2b2b;color:#fff;border:0;"
                 "border-radius:6px}.err{background:#fde8e6;border:1px solid #e0a39c;padding:10px;border-radius:6px}"
                 "small{color:#666}</style></head><body><main>%s</main></body></html>"
-                % (TEXT["lang"], escape(TEXT["title"]), inner)).encode()
+                % (self.text["lang"], escape(self.text["title"]), inner)).encode()
 
     def page_form(self):
-        t = TEXT
+        t = self.text
         err = ""
         if self.error:
             err = '<p class="err">%s</p>' % escape(t["errors"].get(self.error, self.error))
@@ -204,7 +216,7 @@ class Portal:
         return self._page(inner)
 
     def page_done(self):
-        return self._page("<h1>%s</h1><p>%s</p>" % (escape(TEXT["done_title"]), escape(TEXT["done_body"])))
+        return self._page("<h1>%s</h1><p>%s</p>" % (escape(self.text["done_title"]), escape(self.text["done_body"])))
 
 
 # ====================================================================================================== HTTP server

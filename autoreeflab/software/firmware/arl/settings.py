@@ -10,7 +10,7 @@ import json
 import os
 from arl import clock
 
-DEFAULT_CORE_URL = "https://autoreeflab.com"     # ESTIMATED: production Core address (the portal can override it)
+DEFAULT_CORE_URL = "https://app.autoreeflab.com"  # production Core (user decision 2026-12-21); the portal can override it
 FILE, CONFIG_FILE = "settings.json", "config.json"
 RESET_KEYS = ("wifi_ssid", "wifi_password", "token", "poll_s")
 

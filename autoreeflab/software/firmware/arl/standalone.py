@@ -1,4 +1,7 @@
 # standalone.py — the instrument on its own (STANDALONE.md): it runs its protocols and talks straight to the Core over HTTPS.
+# Every Pico W device is standalone (NEXT.md step 7): tower, probes, fluorometer and power box (kind = cfg.DEV). They
+# share this loop, the portal/claim, the journal and the HTTP client; what differs per kind are the duties
+# (arl/duties.py: periodic probe readings, power box alerts and battery) and the protocols each one can run.
 #
 # Two modes:
 #  setup   (no Wi-Fi or no token): open access point AutoReefLab-XXXX + the portal (portal.py); LED slow double blink.
@@ -11,13 +14,14 @@
 #            factory_reset → acks, clears and goes to setup; each ack is remembered (last 16) so a command whose ack
 #            got lost is acked again, never run twice;
 #          - schedules: a slot (next_at + k·every_h) that is due runs once, only with a valid time, even offline;
+#          - duties (arl/duties.py) every turn; the config field `read_every_s` sets their interval;
 #          - uploads the journal (≤ UPLOAD_BATCH events per POST) when idle, every UPLOAD_MS during a run;
 #          - any 401 → clears the token (and the local data) and goes to setup mode;
 #          - offline: everything keeps running locally; network calls back off 5 … 60 s.
 #  The factory reset button (held RESET_HOLD_MS) works in normal mode, also in the middle of an action: it is watched
 #  on every Core watch turn, the action stops (everything off) and the tower resets.
 import arl
-from arl import clock, http_client, startup
+from arl import clock, duties, http_client, startup
 from arl.executor import Executor
 from arl.journal import Journal
 from arl.portal import Portal, HttpServer
@@ -62,6 +66,7 @@ class Standalone:
         self.journal.record("alert", {"event": "restart", "data": {"boot": self.core.boot, "cause": self.core.cause}},
                             device=cfg.DEV)
         self.config = self.settings.load_config() or {}
+        self.duties = duties.for_device(self)
         self.mode = None
         self.portal = self.server = self.wifi = None
         if self.settings.configured():
@@ -79,7 +84,7 @@ class Standalone:
         self.core.setup_mode, self.core.running = True, False
         self.portal = Portal(self.settings, self.sta, self.ap, self.cfg.MODEL,
                              default_core_url=self.settings.get("core_url"), request=self.request,
-                             wait=self.core.wait, kind=self.cfg.DEV)
+                             wait=self.core.wait, kind=self.cfg.DEV, sync_time=self._sync_time)
         self.portal.start()
         self.server = HttpServer(self.portal_port, self.portal_host).open()
         self.done_t = None
@@ -94,6 +99,16 @@ class Standalone:
         self.last_poll = self.last_upload = None
         self.backoff_t0, self.backoff_ms = None, 0
         self.config = self.settings.load_config() or {}
+
+    def _sync_time(self):
+        """before the claim: HTTPS checks the certificate dates against the clock (NTP sets the RTC on the Pico)"""
+        if not self.ts.valid or self.ts.source != "ntp":
+            self.ts.sync()
+
+    def upload_now(self):
+        """something urgent was recorded (a power box alert): upload on this turn, even inside the backoff"""
+        self.last_upload = None
+        self.backoff_t0, self.backoff_ms = None, 0
 
     def _close_portal(self):
         if self.server is not None:
@@ -155,6 +170,8 @@ class Standalone:
                 self.last_poll = self.last_upload = None
         else:
             self.ex.idle(LOOP_MS)
+        for d in self.duties:
+            d.step()
         self._network()
         if self.mode == "normal":
             self._schedules()
@@ -211,6 +228,8 @@ class Standalone:
                 pass
         keep = {"poll_s": data.get("poll_s") or 60, "protocols": data.get("protocols") or [],
                 "schedules": data.get("schedules") or []}
+        if data.get("read_every_s"):
+            keep["read_every_s"] = data["read_every_s"]
         if keep != self.config:
             self.config = keep
             self.settings.save_config(keep)

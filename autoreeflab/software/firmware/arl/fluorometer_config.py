@@ -38,6 +38,8 @@ class Fluorometer:
     PIN_CS, PIN_DRDY = 17, 20
     ADS1220_VREF_V = 3.3           # VREF = AVDD of board A (3.3 V: ESTIMATED until the board exists)
     PIN_LED = {"uv": 21, "blue": 22}   # enables the current source of each LED (PROPOSAL)
+    PIN_STATUS_LED = 14            # PROPOSAL (GP16/17 are SPI0 MISO/CS here)
+    PIN_RESET_BUTTON = 15          # PROPOSAL: factory reset (change Wi-Fi / resell), held RESET_HOLD_MS
     PIN_ONEWIRE = None
     DS18B20_ROM = {}
     PIN_LEAK = None

@@ -150,6 +150,15 @@ class TowerActions(Actions):
         finally:
             self.safety.stirrer(cell, 0)
 
+    def _as7341_lit(self, data, cell):
+        """the cell's white LED on only while the AS7341 integrates (it heats and fades the reagents otherwise)"""
+        self.hal.led(cell, True)
+        try:
+            self.n.wait(self.cfg.AS7341_LED_MS)
+            self._as7341(data, cell)
+        finally:
+            self.hal.led(cell, False)
+
     # ------------------------------------------------------------------ actions
     def dose(self, a):
         cell = self._cell(a)
@@ -157,6 +166,9 @@ class TowerActions(Actions):
         if "mass_g" not in a:
             raise CommandError("format", "on the tower the dose is by mass (mass_g)")
         target = _num(a, "mass_g", 0.0001, 50)
+        ceiling = getattr(self.cfg, "MAX_DOSE_G", {}).get(self.cfg.CHANNELS[k][2])
+        if ceiling is not None and target > ceiling:
+            raise CommandError("limit", "a dose on channel %d is at most %.2f g (asked %.4f g)" % (k, ceiling, target))
         tol = _num(a, "tolerance_g", self.cfg.DOSE_TOL_MIN_G, 5, required=False)   # the protocol's, when it sets one
         if tol is None:
             tol = max(self.cfg.DOSE_TOL_G, self.cfg.DOSE_TOL_REL * target)
@@ -196,9 +208,10 @@ class TowerActions(Actions):
         cell = self._cell(a)
         times = _num(a, "times", 1, 5, integer=True)
         k = self._channel(a, cell, self.cfg.SAMPLE[cell])
+        g = getattr(self.cfg, "PURGE_G_OF", {}).get(self.cfg.CHANNELS[k][2], self.cfg.PURGE_G)
         for _ in range(times):
             m0 = self._mass(cell)
-            self._pump(cell, k, self.cfg.PURGE_G, self.cfg.PURGE_G * 0.2)
+            self._pump(cell, k, g, g * 0.2)
             self._drain(cell, m0)
         return {"times": times, "channel": k}, cell
 
@@ -234,7 +247,7 @@ class TowerActions(Actions):
             elif c == "mass":
                 data["mass_g"] = r4(self._mass(cell))
             elif c == "as7341":
-                self._as7341(data, cell)
+                self._as7341_lit(data, cell)
             elif c == "ec":
                 data["ec_mS"] = round(self.hal.ec_mS(), 3)
         tel = {"t_ms": self.n.t_ms(), "data": data}
@@ -345,4 +358,10 @@ class FluorometerActions(Actions):
         return {}
 
 
-ACTIONS = {"tower": TowerActions, "probes": ProbesActions, "fluorometer": FluorometerActions}
+# ====================================================================================================== power box
+class PowerBoxActions(Actions):
+    """power box: nothing to command (stop and state only); its signals and battery are read by arl/duties.py"""
+
+
+ACTIONS = {"tower": TowerActions, "probes": ProbesActions, "fluorometer": FluorometerActions,
+           "power-box": PowerBoxActions}

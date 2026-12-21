@@ -18,7 +18,7 @@ from arl.timebase import iso, parse_iso
 from fake_core import FakeCore
 
 SHORT = {
-    "protocol": "short", "version": 2, "contract": "2.0", "requires": {"tower": ">=2.0"},
+    "protocol": "short", "version": 2, "contract": "2.1", "requires": {"tower": ">=2.0"},
     "reagents": [], "calibrations": [],
     "steps": [
         {"id": "sample", "type": "dose", "on": "tower", "cell": "t", "channel": 1, "source": "sample", "mass_g": 2.0},
@@ -70,8 +70,8 @@ def make(tmp_path, core):
 def claim(core, app):
     core.codes["X%07d" % len(core.claims)] = "ok"
     code = "X%07d" % len(core.claims)
-    st, body = core.claim({"code": code, "device_id": app.settings.device_id, "kind": "tower", "model": "m",
-                           "firmware": "f"})
+    st, body = core.claim({"code": code, "device_id": app.settings.device_id, "kind": app.cfg.DEV, "model": "m",
+                           "firmware": arl.FIRMWARE})
     return body["token"]
 
 

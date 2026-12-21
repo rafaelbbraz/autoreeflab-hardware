@@ -4,8 +4,13 @@
 # returns an iterable of bytes, with a known length, so a 500-event batch never has to sit in RAM), retry with exponential backoff on network
 # errors and 5xx (4xx is an answer, never retried). Responses larger than max_body are refused (RAM).
 #
-# TLS on the Pico: MicroPython has no CA bundle. If a CA file (DER) is given with set_ca(), the server certificate is
-# verified; otherwise the connection is encrypted but not authenticated (PENDING, see README).
+# TLS (NEXT.md step 9): HTTPS ALWAYS verifies the server. The CA bundle is a file in flash (CA_FILE = ca.der: the
+# root certificates in DER, one after the other; shipped: ISRG Root X1 for Let's Encrypt + Amazon Root CA 1), loaded
+# on the first HTTPS call (or with load_ca()/set_ca()). The context requires the certificate (CERT_REQUIRED) and
+# checks the hostname (CPython: check_hostname; MicroPython: server_hostname goes to mbedtls, which checks the
+# certificate name). It fails closed: no bundle, a certificate that does not chain to it or a wrong name raise
+# TLSError (an OSError: the caller treats it as "no network") and nothing is sent; it is never retried.
+# The same code runs on CPython (tests, pc.py): ssl.SSLContext(PROTOCOL_TLS_CLIENT) without the system roots.
 import json
 import socket
 
@@ -19,7 +24,14 @@ from arl import clock
 BUF = 512
 MAX_BODY = 65536
 MAX_HEADER = 4096
-_ca = None
+CA_FILE = "ca.der"
+VERIFY_FAILED = 0x2700       # mbedtls MBEDTLS_ERR_X509_CERT_VERIFY_FAILED (MicroPython raises OSError(-0x2700, …))
+_ca = None                   # list of DER certificates, or None (not loaded yet)
+_ctx = None                  # the TLS context, built once (the parsed roots stay in RAM)
+
+
+class TLSError(OSError):
+    """HTTPS refused (fail closed): no CA bundle, or the server certificate / hostname did not verify"""
 
 
 class Response:
@@ -30,9 +42,69 @@ class Response:
         return json.loads(self.body) if self.body else None
 
 
+def split_der(blob):
+    """concatenated DER certificates → list of bytes (each one an ASN.1 SEQUENCE). ValueError if it is not DER."""
+    out, i, n = [], 0, len(blob)
+    while i < n:
+        if blob[i] != 0x30 or i + 2 > n:
+            raise ValueError("not a DER certificate at byte %d" % i)
+        size, head = blob[i + 1], 2
+        if size & 0x80:
+            k = size & 0x7F
+            size, head = int.from_bytes(bytes(blob[i + 2:i + 2 + k]), "big"), 2 + k
+        end = i + head + size
+        if end > n:
+            raise ValueError("DER certificate cut at byte %d" % i)
+        out.append(bytes(blob[i:end]))
+        i = end
+    return out
+
+
 def set_ca(der_bytes):
-    global _ca
-    _ca = der_bytes
+    """the trusted roots: concatenated DER certificates (None = forget them; the next HTTPS call reads CA_FILE)"""
+    global _ca, _ctx
+    _ca = split_der(der_bytes) if der_bytes else None
+    _ctx = None
+
+
+def load_ca(path=None):
+    """reads the CA bundle from flash (default CA_FILE) → number of certificates. OSError if the file is missing."""
+    with open(path or CA_FILE, "rb") as f:
+        set_ca(f.read())
+    return len(_ca or ())
+
+
+def tls_context():
+    """the verifying TLS context (built once). TLSError without a CA bundle."""
+    global _ctx, _ca
+    if _ctx is not None:
+        return _ctx
+    if ssl is None:
+        raise TLSError("no TLS on this firmware")
+    if _ca is None:
+        try:
+            load_ca()
+        except (OSError, ValueError):
+            pass
+    if not _ca:
+        raise TLSError("no CA bundle (%s): HTTPS refused" % CA_FILE)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    if hasattr(ctx, "check_hostname"):                   # CPython; MicroPython checks the name given in wrap_socket
+        ctx.check_hostname = True
+    for der in _ca:                                      # MicroPython: one certificate per call (mbedtls appends)
+        ctx.load_verify_locations(cadata=der)
+    _ctx = ctx
+    _ca = []                                             # mbedtls keeps its own parsed copy: free ours (~2.2 KB)
+    return ctx
+
+
+def _verify_failed(e):
+    cls = getattr(ssl, "SSLCertVerificationError", None)
+    if cls is not None and isinstance(e, cls):
+        return True
+    code = e.args[0] if e.args else None
+    return (isinstance(code, int) and abs(code) == VERIFY_FAILED) or "VERIFY" in str(e).upper()
 
 
 def parse_url(url):
@@ -54,19 +126,13 @@ def parse_url(url):
 
 
 def _wrap(s, host, ctx):
-    if ssl is None:
-        raise OSError("no TLS on this firmware")
-    if ctx is None:
-        if hasattr(ssl, "create_default_context"):       # CPython
-            ctx = ssl.create_default_context()
-        else:                                            # MicroPython ≥ 1.22
-            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-            if _ca is not None:
-                ctx.load_verify_locations(cadata=_ca)
-                ctx.verify_mode = ssl.CERT_REQUIRED
-            else:
-                ctx.verify_mode = ssl.CERT_NONE
-    return ctx.wrap_socket(s, server_hostname=host)
+    ctx = ctx or tls_context()
+    try:
+        return ctx.wrap_socket(s, server_hostname=host)
+    except OSError as e:
+        if isinstance(e, TLSError) or not _verify_failed(e):
+            raise
+        raise TLSError("the server certificate for %s did not verify (%s): HTTPS refused" % (host, e))
 
 
 class _Reader:
@@ -120,6 +186,8 @@ def _write_all(s, data):
 
 def _once(method, url, body, length, headers, timeout_s, max_body, ssl_context):
     tls, host, port, path = parse_url(url)
+    if tls and ssl_context is None:
+        tls_context()                                    # no bundle: refuse before connecting
     addr = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][-1]
     s = socket.socket()
     try:
@@ -198,8 +266,8 @@ def request(method, url, json_body=None, body=None, length=None, headers=None, t
             r = _once(method, url, body, length, hdrs, timeout_s, max_body, ssl_context)
             if r.status < 500 or attempt >= retries:
                 return r
-        except OSError:
-            if attempt >= retries:
+        except OSError as e:
+            if attempt >= retries or isinstance(e, TLSError):   # a certificate that does not verify will not later
                 raise
         attempt += 1
         sleep(wait)

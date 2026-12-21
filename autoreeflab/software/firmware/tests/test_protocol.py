@@ -1,4 +1,4 @@
-"""Contract 2.0 protocol in the firmware: hello/cap/evt on connect, cmd/ack/tel/evt/err, state, busy, stop."""
+"""Contract 2.1 protocol in the firmware: hello/cap/evt on connect, cmd/ack/tel/evt/err, state, busy, stop."""
 import json
 
 import validate
@@ -9,9 +9,9 @@ def test_on_connect_sends_hello_cap_and_restart(assemble):
     n, hal, h = assemble("tower")
     hello, cap, restart = h.outputs()
     assert [hello["type"], cap["type"], restart["type"]] == ["hello", "cap", "evt"]
-    assert hello["contract"] == "2.0" and hello["firmware"] == "0.3.0" and hello["seq"] == 1
-    assert hello["model"] == "dual-tower-D4"
-    assert cap["cells"] == ["t", "c"] and cap["channels"] == list(range(1, 30))
+    assert hello["contract"] == "2.1" and hello["firmware"] == "0.5.0" and hello["seq"] == 1
+    assert hello["model"] == "dual-tower-D6"
+    assert cap["cells"] == ["t", "c"] and cap["channels"] == list(range(1, 31))
     assert {"dose", "state", "stop", "read"} <= set(cap["actions"]) and cap["limits"]["pumps_per_cell"] == 1
     assert cap["limits"]["max_mass_g"] == 40.0 and cap["limits"]["drawers"] == 20
     assert restart["event"] == "restart" and restart["data"] == {"boot": n.boot, "cause": "power_on"}
@@ -35,7 +35,7 @@ def test_state_returns_the_contract_format(assemble):
     r = reply_of(h.cmd("state", {}))
     assert r["type"] == "ack" and r["action"] == "state"
     assert set(r["res"]) == {"boot", "firmware", "contract", "last_ids", "busy", "safe"}
-    assert r["res"]["last_ids"] == ["c-test-stir"] and r["res"]["boot"] == n.boot and r["res"]["contract"] == "2.0"
+    assert r["res"]["last_ids"] == ["c-test-stir"] and r["res"]["boot"] == n.boot and r["res"]["contract"] == "2.1"
     assert validate.errors("message", r) == []
     # state is not stored in the memory
     assert reply_of(h.cmd("state", {}))["res"]["last_ids"] == ["c-test-stir"]
@@ -135,7 +135,9 @@ def test_read_from_tower_probes_and_fluorometer(assemble):
     tel, _ = f.cmd("read", {"channels": ["opa", "chl"]})
     d = tel["data"]
     assert set(d) == {"opa_V", "opa_dark_V", "opa_signal_V", "chl_V", "chl_dark_V", "chl_signal_V"}
-    assert abs(d["opa_signal_V"] - 0.42) < 1e-6 and abs(d["chl_signal_V"] - 0.31) < 1e-6
+    # channel 4 (ammonium standard) alone, no OPA yet: the UV sees the stray light; blue sees the ruby sphere + the water
+    assert abs(d["opa_signal_V"] - 0.004) < 1e-4 and abs(d["chl_signal_V"] - 0.31) < 2e-3
+    assert abs(d["opa_V"] - d["opa_dark_V"] - d["opa_signal_V"]) < 2e-6 and abs(d["opa_dark_V"] - 0.005) < 1e-9
     assert hf.leds == {"uv": False, "blue": False}       # both off at the end
     assert reply_of(f.cmd("dose", {"channel": 6, "volume_uL": 10}))["code"] == "format"
 

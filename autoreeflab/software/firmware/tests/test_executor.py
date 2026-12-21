@@ -1,5 +1,5 @@
 """Step 9: the local protocol executor . It drives the firmware Core through the same
-contract command path (in memory), records the same contract 2.0 events and resumes after a restart."""
+contract command path (in memory), records the same contract 2.1 events and resumes after a restart."""
 import copy
 import json
 import os
@@ -17,7 +17,7 @@ from arl.transport import MemoryTransport
 DEV = "tower-223344556677"
 
 KH = {
-    "protocol": "kh-short", "version": 1, "contract": "2.0", "requires": {"tower": ">=2.0"},
+    "protocol": "kh-short", "version": 1, "contract": "2.1", "requires": {"tower": ">=2.0"},
     "reagents": ["KH TIT"], "calibrations": [],
     "steps": [
         {"id": "rinse", "type": "rinse", "on": "tower", "cell": "t", "cycles": 1, "resumable": True},

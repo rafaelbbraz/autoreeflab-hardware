@@ -214,3 +214,15 @@ O que mudou para chegar lá:
   tampa das sondas e a aba da tampa viraram cone de 45°.
 - **Ombro:** orelhas com o parafuso 3 mm mais baixo, para a chave toco passar sob os apoios do deck. Antes, 11 de 17 não tinham acesso.
 - **Peças de teste:** entra o `teste_inserto_deitado`. O trilho da gaveta não pega mais lascas do vizinho.
+
+## Torre dupla D6 (21/12/2026): padrão ARL-P1 na torre
+
+| Código | Requisito | Status |
+|---|---|---|
+| P1 | Os métodos de cor se calibram sozinhos com um padrão da própria torre | ok (hardware): mini 30 no K8, frasco externo de 500 mL, saída na célula C. Protocolo e gatilho: software |
+| P2 | O padrão tem linha só dele (sem arraste para amostra, RO ou HCl) | ok: PTFE 1/16" do frasco à mini 30 e saída própria até o 17º bico da C |
+| P3 | Padrão no escuro, sem vidro, ar de entrada filtrado | ok: frasco PEAD com capa opaca; respiro com filtro de seringa PTFE 0,2 µm |
+| P4 | 6 meses de padrão sem trocar o frasco | ok: 500 mL × ~65 g/mês (regra do doc 10) ≈ 7 meses; a validade aberta é 6 |
+| P5 | Nada que gira bate no frasco ou no suporte novos | ok: GIRO 20,5 mm (frasco) e 9,5 mm (suporte) |
+| P6 | Materiais seguros para o aquário | ok: PEAD, PTFE, PETG, PEEK; sem metal molhado; padrão sem conservante tóxico |
+| P7 | Kit de iodo | **PENDENTE**: iodato (KIO3) por enquanto |

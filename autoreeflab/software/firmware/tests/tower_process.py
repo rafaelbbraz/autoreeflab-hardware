@@ -53,6 +53,9 @@ class Tower:
             self.p.wait(5)
 
 
+Device = Tower                            # any instrument: Device(data, core_url, "--instrument", "probes", ...)
+
+
 def wait(pred, timeout=30):
     end = time.monotonic() + timeout
     while time.monotonic() < end:

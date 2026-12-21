@@ -75,6 +75,14 @@ class HAL:
         """fluorometer: OPT101 voltage on the ADS1220 input, in volts"""
         raise NotAvailable("ADS1220")
 
+    def signal(self, pin):
+        """power box: raw level (0/1) of a signal input (power_box_config.SIGNALS)"""
+        raise NotAvailable("signal %s" % pin)
+
+    def battery(self):
+        """power box: the DRS-480 reading (drs_modbus.DRS.read: vbat_V, ibat_A, tbat_C, vout_V, iout_A, faults) or None"""
+        return None
+
     def leak(self):
         """True = leak loop open"""
         return False

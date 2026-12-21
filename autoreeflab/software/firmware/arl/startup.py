@@ -13,6 +13,9 @@ def config(name):
     if name == "fluorometer":
         from arl.fluorometer_config import Fluorometer
         return Fluorometer()
+    if name == "power-box":
+        from arl.power_box_config import PowerBox
+        return PowerBox()
     raise ValueError("unknown instrument: %s" % name)
 
 

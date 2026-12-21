@@ -1,4 +1,4 @@
-# transport.py — contract 2.0 JSON lines between whoever gives commands and the instrument Core.
+# transport.py — contract 2.1 JSON lines between whoever gives commands and the instrument Core.
 # MemoryTransport: in memory. The standalone executor (executor.py) feeds its `cmd` lines through it, and the unit
 # tests play the commander with it.
 #

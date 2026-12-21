@@ -6,4 +6,6 @@ ele escolher o layout.
 
 Estudo de layouts: `layouts.py` → `img/layouts.svg` / `.png`.
 
+**Padrão na torre (D6, 21/12/2026):** canal 30 (mini de reserva do K8) + 3º frasco externo de 500 mL (ARL-P1) atrás à esquerda, linha PTFE 1/16" pelo feixe. Ver `VERSOES.md`.
+
 **Eletrônica da coroa (D5, 19/12/2026):** 5 placas perfuradas 7 × 9 (1 da frente + 4 de par). Montagem e mapa: `placas.html`.

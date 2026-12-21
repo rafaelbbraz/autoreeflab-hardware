@@ -41,7 +41,7 @@ def test_number_keeps_the_original_text():
 
 
 def test_firmware_output_has_a_crc_the_contract_accepts():
-    m = {"v": "2.0", "dev": "tower", "seq": 3, "type": "tel", "cell": "t", "t_ms": 12,
+    m = {"v": "2.1", "dev": "tower", "seq": 3, "type": "tel", "cell": "t", "t_ms": 12,
          "data": {"ph_mV": 142.7, "mass_g": 0.0204, "temperature_C": 25.0, "x": 5e-05, "name": "w\u00e1ter \"ok\"\n"}}
     line = jsonc.sign(m)
     d = json.loads(line)

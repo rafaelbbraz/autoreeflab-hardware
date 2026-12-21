@@ -35,6 +35,8 @@ assert(!is_undef(vista), "Abra o monitor-diy/ver_3d.scad (painel de variáveis);
 TIPO_ = is_undef(TIPO) ? "r18g" : TIPO;          // "r18g" (a original) · "T" (titulação) · "C" (colorimetria): a mesma armação · "T8" (arquivada) — regra 15 do AutoReefLab
                                                    // · "D" (torre dupla, V3): D1 = anel de 21 gavetas em R1 = 210 (o resto ainda é o da r18g)
 D_ = TIPO_ == "D";                                 // (TIPO_ vem ANTES de R1: no OpenSCAD um nome usado antes de ser atribuído é undef)
+D6 = true;                                         // D6 (21/12/2026): padrão ARL-P1 no canal 30 (false = a D5, para comparar: openscad -D D6=false)
+PAD_ = D_ && D6;                                   // D6: 3º frasco externo (padrão), mini 30 no K8, tubo PTFE 1/16" no feixe, 17ª saída da célula C
 N_F = TIPO_ == "T8" ? 8 : D_ ? 20 : 17;  R_F = D_ ? 175 : 150;   // frascos (centro). D2: 22 · 55 mm / 2π = 192,6 → 193 (o passo de 55 mm da r18g)
                                                    // D4: 20 gavetas (HCl e Tris foram para frascos externos de 1 L): 20 · 55 / 2π = 175,1 → 175
 R1 = D_ ? R_F + 26 : 176;  H_BASE = 22;  Z_OMBRO = 160; // nível das gavetas (Ø352; torre dupla D2: Ø438; D4: Ø402)
@@ -75,7 +77,8 @@ R_CHAMINE = 128 + DC;
 R_IN = 96 + DK;  R_ARCO = 101 + DK;  R_SOBE = 106 + DK;          // subida até a mini (por dentro das cabeças) / arco no deck / subida do frasco
 Z_VIA = [for (n = [0:D_ ? 4 : 3]) Z_OMBRO + 8 + 4.6 * n];   // T162: passo 3,8 → 4,6 (furo Ø3,8: parede de 0,8 entre as vias empilhadas; com 3,8 os furos se tocavam)   // 4 alturas de arco no deck (entradas). D4: 5 (com 20 gavetas os frascos do NO3
                                                             // ficam antes do feixe e 5 arcos passam no mesmo ângulo, em 98°)
-VIA_K = D_ ? [0, 1, 2, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 1, 2, 2, 1, 3, 4, 0, 2, 1, 0, 0, 0, 1, 0, 1, 1]   // D4: 29 canais (coloração de intervalos; os pares 1/13, 2/14, 3/15 e o HCl 4/12 dividem a via no Y)
+VIA_K = D_ ? [0, 1, 2, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 1, 2, 2, 1, 3, 4, 0, 2, 1, 0, 0, 0, 1, 0, 1, 1, 1]   // D6: o 30 (padrão) na via 1: o arco de 20° a 25,8° não cruza nenhum da via 1 (o Tris vai de 36° a 28,7°)
+              // D4: 29 canais (coloração de intervalos; os pares 1/13, 2/14, 3/15 e o HCl 4/12 dividem a via no Y)
             : [1, 3, 2, 0, 1, 0, 2, 1, 2, 1, 0, 2, 1, 0, 2, 1, 1, 1, 0, 2];   // via de cada canal 1–20 (arcos da mesma via não se cruzam)
 SOBE_FR = TIPO_ == "T8" ? [[0, -42, 146], [7, -138, 146]] : D_ ? [[0, -40, 146], [1, -55, 150], [7, 120, 146], [8, 124, 142.2], [17, -131, 150], [18, -125, 150], [19, -138.5, 146]]   // D4: 17 e 19 (Si 1b, Si RED) não sobem juntas
         : [[0, -42, 146], [1, -50, 150], [15, -130, 150], [16, -138, 146]];   // frascos da frente: sobem fora da bandeja de gota
@@ -87,7 +90,10 @@ SOBE_HCL = [[4, 52], [12, 45]];                     // (D2; na D4 o HCl vem pelo
 // D4: HCl e Tris descem por 2 furos no fundo da canaleta (perto do fim dela), fazem um arco POR BAIXO do deck (Tris em R134, HCl
 // em R141, z 145) e sobem fora da área das águas: assim os seus arcos no deck não passam pelo feixe (lá já passam os 3 pares de
 // água). [canal, ângulo da subida, raio do arco por baixo]. O HCl sobe em 54° e se divide num Y (canal 4 → K1, 12 → K3).
-EXT_SOBE = [[4, 54, 141], [12, 54, 141], [29, 36, 134]];
+R_PAD = 120;
+EXT_SOBE = concat([[4, 54, 141], [12, 54, 141], [29, 36, 134]], PAD_ ? [[30, 20, R_PAD]] : []);   // D6: o padrão (30) sobe em 20°, vindo de um arco R120 (ver R_PAD)
+// D6: o tubo PTFE do padrão (30) sai da coluna do meio por um furo da parede (180°, z Z_EXT), antes da canaleta (lá dentro não cabe:
+// os fios vão até 15,35 e a parede da canaleta começa em 15,6), faz um arco R_PAD por baixo do deck (a canaleta acaba em 150) e sobe em 20°.
 Z_EXT = 145;                                         // D4: altura dos arcos do HCl e do Tris por baixo do deck (a canaleta termina em 150; PO4 em 146 e 142 no R150)
 function ext_sobe(k) = [for (x = EXT_SOBE) if (x[0] == k) x][0];                     // D2: o HCl tem 2 minis (T e C): a mangueira se divide num Y embaixo do deck e sobe em 2 furos
 Z_BLOCO = Z_CAM + 95 + 2 + 22;                      // topo do bloco de bicos (camara.scad: TAMPA_Z + BB_H)
@@ -104,9 +110,9 @@ function g_k(k) = lerp_k(G_CEL, k);                                  // D3: sulc
 function agua(k) = k <= 3 || (D_ && k >= 13 && k <= 15);   // D2: 13–15 = amostra, RO e descarte da célula C (Y das 1–3)
 // D4 (05/12): o HCl (canais 4 e 12, limpeza das 2 células) e o Tris (canal 29, calibração do pH da T) saem das gavetas e vêm de
 // FRASCOS EXTERNOS de 1 L no prato fixo: sobem pelo feixe do centro como a água (prato → poste → coluna do meio → canaleta → deck).
-function ext(k) = D_ && (k == 4 || k == 12 || k == 29);
+function ext(k) = D_ && (k == 4 || k == 12 || k == 29) || (PAD_ && k == 30);   // D6: + padrão ARL-P1 (30), frasco externo de 500 mL
 function feixe_k(k) = agua(k) || ext(k);                    // canais que chegam pelo feixe do centro
-function kf(k) = ext(k) ? (k == 29 ? 5 : 4) : k <= 3 ? k : k - 12;   // posição no feixe (O_FEIXE) da água k (D4: 4 = HCl, 5 = Tris)
+function kf(k) = ext(k) ? (k == 29 ? 5 : k == 30 ? 6 : 4) : k <= 3 ? k : k - 12;   // posição no feixe (O_FEIXE) da água k (D4: 4 = HCl, 5 = Tris)
 function descarte(k) = k == 3 || (D_ && k == 15);
 SUCCAO = [[3, [0, -2.5]], [15, [-6.5, -6]]];                // D2: furo de sucção de cada descarte no bloco (camara_d.scad) (D3: ver SUCCAO_D)
 // D3 (05/12): DUAS CÉLULAS no centro, lado a lado (layout A). Célula T (titulação, índice 0) do lado +x, onde estão os frascos
@@ -116,10 +122,11 @@ SUCCAO = [[3, [0, -2.5]], [15, [-6.5, -6]]];                // D2: furo de sucç
 // porta da frente da torre. Na C o furo da sonda de pH fica tampado (tampao_ph, como na Torre C).
 CEL_XY = [[48, 0], [-48, 0]];  CEL_ROT = 180;       // centro de cada célula (o frasco) e o giro dela
 CIL_ABRE = 60;                                      // D3: meia-abertura da frente do cilindro (as células saem por ela; −150 … −30°)
-function cel_k(k) = (k <= 11 || k == 29) ? 0 : 1;   // a célula de cada canal: T = 1–11 e 29 (Tris); C = 12–28 (D4c: o 12 é o HCl → C)
+function cel_k(k) = (k <= 11 || k == 29) ? 0 : 1;   // a célula de cada canal: T = 1–11 e 29 (Tris); C = 12–28 e 30 (D4c: o 12 é o HCl → C; D6: 30 = padrão → C)
 function cel_pt(c, r, a, z) = [CEL_XY[c][0] + r * cos(a), CEL_XY[c][1] + r * sin(a), z];   // ponto em volta do centro da célula c (ângulo do MUNDO)
 // saídas de cada célula na ordem do ângulo da mini (assim mini, sulco e porta ficam na mesma ordem: nada cruza)
-SAI_CEL = [[6, 7, 5, 8, 9, 10, 11, 29, 4, 1, 2], [12, 13, 14, 16, 17, 19, 18, 20, 21, 23, 22, 24, 25, 28, 27, 26]];   // D4c: o 12 (HCl → C) passou para a C, no
+SAI_CEL = [[6, 7, 5, 8, 9, 10, 11, 29, 4, 1, 2], concat([12], PAD_ ? [30] : [], [13, 14, 16, 17, 19, 18, 20, 21, 23, 22, 24, 25, 28, 27, 26])];   // D6: o 30 logo depois do 12 (vem do mesmo lado, a T)
+             // D4c: o 12 (HCl → C) passou para a C, no
                                                     // primeiro sulco dela (100°). A mini dele fica no K3 (lado da T): ver via_saida
 G_CEL = [[-28, 80], [100, 208]];                    // D3: sulcos do anel-guia de cada célula (entre 80 e 100 sobem os cabos das células)
 PA_CEL = [[-65, 115], [60, 245]];                   // D3: portas no bloco de cada célula (ângulo do MUNDO em volta do centro do bloco)
@@ -132,7 +139,8 @@ module cel_tr(c) translate([CEL_XY[c][0], CEL_XY[c][1], 0]) rotate(CEL_ROT) chil
 // FEIXE do centro: posição lateral (mm, perpendicular à canaleta) de cada ligação, a mesma no prato fixo, no poste, na
 // coluna e na canaleta: nada cruza. Lado + = sentido horário a partir da canaleta (descarte), lado − = para a chaminé.
 O_FEIXE = concat([["12 V", -5, 5, "#1b1b1b"], ["amostra", 0, 3.2, "#2e86de"], ["RO", 4, 3.2, "#dfe6e9"], ["descarte", 8, 3.2, "#7f8c8d"]],
-                 D_ ? [["HCl", 11.8, 3.2, "#c0392b"], ["Tris", 15.6, 3.2, "#16a085"]] : []);   // D4: HCl e Tris dos frascos externos (passo 3,8)
+                 D_ ? [["HCl", 11.8, 3.2, "#c0392b"], ["Tris", 15.6, 3.2, "#16a085"]] : [],   // D4: HCl e Tris dos frascos externos (passo 3,8)
+                 PAD_ ? [["padrão", -16.7, 1.6, "#e17055"]] : []);   // D6: PTFE 1/16" (Ø1,6) do padrão, do lado dos fios: borda em −17,5 (furo R18 do poste: 0,5)   // D4: HCl e Tris dos frascos externos (passo 3,8)
 R_FX = D_ ? 19 : 15.5;                                   // D4: raio do furo do feixe (base, coluna do meio): o Tris em 15,6 + 1,6 precisa de R ≥ 17,7
 O_FIOS = [-8.8, -10.75, -12.7, -14.65];   // r18f: passo 1,95 (antes 1,5: só 0,1 mm entre fios Ø1,4)   // r18f: passo 1,9 (antes 1,5: só 0,1 mm entre fios Ø1,4)               // vazamento, reed, agitador do Ca 2, agitador do NO3 B (cabos Ø1,4, lado a lado)
 R_CABO = [for (r = [130.8, 127.0, 124.9, 122.8, 120.7]) r + DC];       // raio do 12 V e de cada cabo na volta até a chaminé (quem vai na frente
@@ -182,7 +190,7 @@ FR_D = [[5,"KH IND",30,"#8e44ad"],[6,"KH TIT",60,"#8e44ad"],[7,"Ca 1",30,"#e86aa
         [20,"NO3 C",30,"#95a5a6"],[21,"K-1",30,"#1abc9c"],[22,"K-2",30,"#1abc9c"],[23,"K-3",30,"#1abc9c"],
         [24,"IODO",30,"#6c5ce7"],[25,"Si 1a",30,"#2e86de"],[26,"Si 1b",60,"#2e86de"],[27,"Si 2",30,"#2e86de"],[28,"Si RED",60,"#2e86de"]];
 // D4: o Tris (29) e o HCl (4 + 12) saíram das gavetas para os frascos externos (FR_EXT): ficam 20 gavetas.
-FR_EXT = [[4, "HCl", "#c0392b", 12], [29, "Tris", "#16a085"]];
+FR_EXT = concat([[4, "HCl", "#c0392b", 12], [29, "Tris", "#16a085"]], PAD_ ? [[30, "padrão ARL-P1", "#e17055"]] : []);   // D6: + padrão (500 mL)
 FR = TIPO_ == "T8" ? FR_T : TIPO_ == "T" ? FR_T17 : TIPO_ == "C" ? FR_C : D_ ? FR_D : FR_R18G;
 function _tem_frasco(k) = len([for (f = FR) if (f[0] == k || (len(f) > 4 && f[4] == k)) 1]) > 0;
 function lab(i) = len(FR[i]) > 4 ? str(FR[i][0], "+", FR[i][4]) : str(FR[i][0]);   // número da gaveta (D2: o HCl tem 2 canais)
@@ -248,7 +256,7 @@ TAMBOR_CORTE = D_ ? [-128, -52, 19.3, 74, 153]   // D4: o tambor não muda, mas 
 COROA_CORTE = D_ ? [90, 160, 232, 308, 378] : [-30, 90, 210];        // D2: 5 setores; o 2 (232–308) tem a tela, como na r18g
 PISO_COROA_CORTE = D_ ? [54, 125, 188, 270, 343] : [30, 150, 270];   // D2: no meio dos setores da casca
 T_ABA = 5;                                                        // orelha do ombro por dentro de cada coluna
-GUIA_A = D_ ? [-11.8, 31.4, 132.4, 190] :   /* D4c: no meio entre 2 sulcos (11 na T, 16 na C) */ [7, 66, 125, 183];                                    // parafusos do anel-guia (longe dos 19 sulcos e da abertura da frente; D3: no meio entre 2 sulcos)
+GUIA_A = PAD_ ? [-11.8, 31.4, 130.375, 191.125] : D_ ? [-11.8, 31.4, 132.4, 190] :   /* D6: com 17 sulcos na C (passo 6,75), no meio entre 2 */   /* D4c: no meio entre 2 sulcos (11 na T, 16 na C) */ [7, 66, 125, 183];                                    // parafusos do anel-guia (longe dos 19 sulcos e da abertura da frente; D3: no meio entre 2 sulcos)
 CIL_PE = [-15, 15, 60, 120, 165, 195];                             // pés do cilindro da câmara (fora da bandeja de gota)
 CAN_X = [40, 95 + DK];
 CAN_W = D_ ? 8 : 0;                                                    // D4: a canaleta alarga 8 mm do lado do descarte (HCl e Tris)                                                 // orelhas da canaleta (x ao longo dela)
@@ -325,7 +333,8 @@ module base() abre() {
 // batente, bocais de 12 V / amostra / RO / descarte atrás, CALHA com fendas de abraçadeira das ligações até o centro, e o
 // POSTE do meio (o feixe sobe por ele e torce ao longo da coluna do meio quando a torre gira).
 PORTAS_TRAS = concat([[76, 9, "#7f8c8d"], [82, 9, "#dfe6e9"], [98, 9, "#2e86de"], [104, 11, "#222"]],
-                     D_ ? [[70, 9, "#c0392b"], [63, 9, "#16a085"]] : []);   // D4: + HCl (70°) e Tris (63°), na ordem do feixe (x maior = ângulo menor)
+                     D_ ? [[70, 9, "#c0392b"], [63, 9, "#16a085"]] : [], PAD_ ? [[114, 9, "#e17055"]] : []);   // D6: padrão em 114° (x = −16,7, o menor:
+                                                    // o maior ângulo; entre o encaixe de 108° com o ímã em 110,6° e o de 126°)   // D4: + HCl (70°) e Tris (63°), na ordem do feixe (x maior = ângulo menor)
 function porta_fx(n) = n < 4 ? PORTAS_TRAS[3 - n][0] : PORTAS_TRAS[n][0];   // bocal de trás da ligação n do feixe (O_FEIXE)   // descarte, RO, amostra, 12 V (r18e: na ordem do feixe, nada cruza)
 Z_TRAVA = 12;                                                                                     // altura (do chão) do pino de esfera e dos encaixes
 // D4b: dentro da saia, os tubos dos bocais corriam a z 9 (R191–198), onde o batente (R188–195, z 7,5–14) e o bloco do pino de
@@ -347,15 +356,16 @@ module prato_sem_cor() difference() {
     difference() { translate([0, 0, -2]) arco(60, 120, R1 - 2, 0.01, 2.01);                           // r18g: o setor de trás inteiro desce 2 mm (era só um reforço embaixo
                    for (a = [60, 120]) translate(pol(R1 - 26, a, -3)) cylinder(d = 26, h = 3.02, $fn = 40); }   //  do canal: o resto do setor ficava 2 mm no ar na mesa); livra os pés
     translate(pol(R1 - 7, 90, 6)) cylinder(d = 5, h = 3.5, $fn = 16);                                // pino do batente (baixo: o suporte do pino de esfera passa por cima)
-    if (D_) for (a = SUPFR_A) rotate(a) translate([R1 - 2.5, -8, 0]) cube([SUPFR_R0 - 0.5 - R1 + 2.5, 16, 20]);   // D4: 2 orelhas para o suporte dos frascos externos
+    if (D_) for (a = concat(SUPFR_A, PAD_ ? SUPP_A : [])) rotate(a) translate([R1 - 2.5, -8, 0]) cube([SUPFR_R0 - 0.5 - R1 + 2.5, 16, 20]);   // D4: 2 orelhas para o suporte dos frascos externos
   }
-  if (D_) furos_ins(F_SUPFR, 7);                                                                    // D4: insertos (deitados) do suporte dos frascos
+  if (D_) furos_ins(concat(F_SUPFR, PAD_ ? F_SUPP : []), 7);                                                                    // D4: insertos (deitados) do suporte dos frascos
   for (p = PORTAS_TRAS) translate(pol(R1 - 3.5, p[0], Z_BOCAL)) rotate([0, 90, p[0]]) cylinder(d = p[1], h = 8, center = true, $fn = 32);
   if (SULCO_D) translate([0, 0, 2.8]) linear_extrude(4) difference() { hull() for (n = [0:len(O_FEIXE) - 1]) let(L = caminho_prato(n)) for (q = concat([pol(R1 - 5.5, porta_fx(n), 0)], [for (j = [2:len(L) - 1]) L[j]])) translate([q[0], q[1]]) circle(d = 4.5, $fn = 16); translate(pol(R1 - 7, 90, 0)) circle(d = 5, $fn = 16); }   // o pino do batente fica inteiro
                                                                                                    // D4b: um rebaixo só entre as pernas e as faixas (sulcos separados deixavam paredes de 0,1 mm)
   if (SULCO_D) for (n = [0:len(O_FEIXE) - 1]) let(L = caminho_prato(n)) for (j = [0:len(L) - 2])   // D4b: sulco de cada tubo no prato (fundo em z 3,1)
     hull() for (q = [L[j], L[j + 1]]) translate([q[0], q[1], z_tubo_prato(n) - O_FEIXE[n][2] / 2 - 0.6]) cylinder(d = O_FEIXE[n][2] + 0.8, h = 8, $fn = 16);
-  translate([-8.5, 92, 0]) cube([19 + (D_ ? 9.5 : 0), 68, 9]);                                     // (D4: até x = 20)                                                       // r18e: canal das ligações POR BAIXO do rolamento (fundo no reforço)
+  translate([PAD_ ? -18.8 : -8.5, 92, 0]) cube([19 + (D_ ? 9.5 : 0) + (PAD_ ? 10.3 : 0), 68, 9]);   // D6: até x = −18,8 (o PTFE do padrão corre em −16,7)
+                                      // (D4: até x = 20)                                                       // r18e: canal das ligações POR BAIXO do rolamento (fundo no reforço)
   for (i = [0:N_F - 1]) translate(pol(R1 - 5, ang_fr(i) + 180 / N_F, Z_TRAVA)) rotate(ang_fr(i) + 180 / N_F) {
     translate([-0.5, 0, 0]) rotate([0, 90, 0]) cylinder(d1 = 4.7, d2 = 2, h = 1.8, $fn = 20);        // encaixe do pino de esfera (r18g: 1,3 de fundo; antes deixava 0,1 mm de saia)
     translate([-0.4, 9, 0]) rotate([0, 90, 0]) cylinder(d = 4.2, h = 4, center = true, $fn = 16);     // ímã Ø4 × 2 (o reed vê a torre encaixada; r18g: 1,4 de saia por fora)
@@ -377,7 +387,9 @@ module poste_meio() difference() {   // r18f: de cima do prato (antes entrava ne
             for (f = F_POSTE) let(a = atan2(f[1][1], f[1][0])) hull() for (r = [13, norm([f[1][0], f[1][1]])]) translate(pol(r, a, 6)) cylinder(d = 9, h = 3, $fn = 24); }
   translate([0, 0, -1]) cylinder(r = POSTE_R[0], h = 30);
   for (s = [-1, 1]) rotate(-90 + s * 30) translate([(POSTE_R[0] + POSTE_R[1]) / 2, 0, 10.5]) cube([6, 3.2, 1.6], center = true);   // fendas da abraçadeira (atravessam a parede)
-  translate([-9.5, 4, 5.5]) cube([D_ ? 30 : 21, D_ ? 20 : 16, D_ ? 30 : 7]);                // r18e: entrada do feixe que vem da calha (D4: + HCl e Tris; aberta em cima: um teto de 30 mm não sai sem suporte)
+  translate([-9.5, 4, 5.5]) cube([D_ ? 30 : 21, D_ ? 20 : 16, D_ ? 30 : 7]);
+  if (PAD_) translate([-22, 4, 9]) cube([12.6, 20, 30]);   // D6: o PTFE do padrão entra em x = −16,7, z 10,8: só acima da orelha do M3 de 150° (z 6–9)
+                 // r18e: entrada do feixe que vem da calha (D4: + HCl e Tris; aberta em cima: um teto de 30 mm não sai sem suporte)
   furos_passa(F_POSTE);
 }
 
@@ -473,6 +485,7 @@ module coluna_meio() difference() {   // r18f: luva por fora da gola da base + 3
   translate([0, 0, H_BASE + 6 - 0.01]) cylinder(r = R_FX, h = Z_OMBRO);                           // r18e: Ø31 por dentro (3 águas + 12 V + 4 cabos)
   for (z = [H_BASE + 25 : 30 : Z_OMBRO - 20]) translate([0, 0, z]) for (a = [0, 120, 240]) rotate(a) for (s = [-1, 1]) translate([R_FX + 1.25, s * 4, 0]) cube([4, 3.2, 6], center = true);   // r18g: fendas atravessam a parede (antes ficavam fechadas dentro dela)
   furos_passa(F_COLUNA_C);
+  if (PAD_) translate([-R_FX - 1.25, 0, Z_EXT]) rotate([45, 0, 0]) cube([6, 2.6, 2.6], center = true);   // D6: saída do PTFE do padrão (losango: imprime sem suporte)
 }
 module canaleta() rotate(A_FEIXE) difference() {   // r18e: 27 por dentro (cada ligação na sua posição, O_FEIXE/O_FIOS) e até R_SOBE
   union() { translate([0, 0, Z_OMBRO - 10]) cylinder(r = R_FX + 5.5, h = 4);                     // r18g: gola em volta do encaixe (o corte deixava lâminas finas)
@@ -480,7 +493,7 @@ module canaleta() rotate(A_FEIXE) difference() {   // r18e: 27 por dentro (cada 
             for (x = CAN_X) translate([x - 5, 17.5, Z_OMBRO - 10]) cube([10, 9, 10]); }                // r18f: 2 orelhas com inserto (M3 de cima, pelo deck)
   translate([-12, -11 - CAN_W, Z_OMBRO - 8]) cube([122 + DK, 26.6 + CAN_W, 20]);
   translate([105 + DK, 2, Z_OMBRO - 8]) cube([10, 13.6, 20]);                                       // ponta aberta: saem o 12 V e os fios
-  if (D_) for (e = EXT_SOBE) let(o = O_FEIXE[kf(e[0])][1]) translate([sqrt(e[2] * e[2] - o * o), -o, Z_OMBRO - 11]) cylinder(d = 5, h = 4, $fn = 20);   // D4: HCl e Tris descem pelo fundo (vão por baixo do deck)
+  if (D_) for (e = EXT_SOBE) if (e[0] != 30) let(o = O_FEIXE[kf(e[0])][1]) translate([sqrt(e[2] * e[2] - o * o), -o, Z_OMBRO - 11]) cylinder(d = 5, h = 4, $fn = 20);   // D4: HCl e Tris descem pelo fundo (vão por baixo do deck)
   for (x = [10 : 25 : D_ ? 110 : 85 + DK]) translate([x, 1.75 - CAN_W / 2, Z_OMBRO - 10]) par_abr(24 + CAN_W, 8);
   translate([0, 0, Z_OMBRO - 12]) cylinder(r = R_FX + 3, h = 6);                                 // encaixa na coluna
   for (x = CAN_X) translate([x, 22, Z_OMBRO - 7]) cylinder(d = 4, h = 7.1, $fn = 20);
@@ -722,9 +735,13 @@ function via_entrada(k) = let(cj = cj_do_canal(k), a = mini_ang(cj[0], cj[1]), e
 // das vias de saída, acima do topo das minis e fora do cilindro da câmara, que acaba em 311,5), anda num arco em R128 até 95°, sobe à
 // sua via e entra no 1º sulco da C (100°). Assim ela não cruza nenhuma saída da T na mesma altura.
 Z_12 = Z_SAI[0] - 5.5;  R_12 = 128;  A_12 = 95;
-function via_saida(k) = D_ && k == 12 ? let(cj = cj_do_canal(k), a = mini_ang(cj[0], cj[1]), s = saida(cj[0], cj[1]), zl = Z_SAI[zp_k(k)], pa = pa_k(k), c = cel_k(k))
-    concat([s, s + [0, 0, 4], pol(R_IN, a, s[2] + 12), pol(R_IN, a, Z_12), pol(R_12, a, Z_12)], arco_pts(R_12, a, A_12, Z_12),
-           [pol(R_12, A_12, zl), pol(R_GUIA + 20, g_k(k), zl), pol(R_GUIA, g_k(k), zl), cel_pt(c, 24, pa, zl), cel_pt(c, 19, pa, zl - 2.5), cel_pt(c, 19, pa, Z_BLOCO)])
+// D6: a saída 30 (padrão; mini no K8 a 25,8°, lado da T) vai à C pelo mesmo caminho, num arco POR FORA do do 12 (R132, a mesma
+// altura): entra de R_IN a R132 sem cruzar o arco do 12 (R128), passa por fora da subida dele em 95° e sobe em 99° à sua via (a de cima).
+R_30 = 132;  A_30 = 99;
+function via_saida(k) = D_ && (k == 12 || (PAD_ && k == 30)) ? let(cj = cj_do_canal(k), a = mini_ang(cj[0], cj[1]), s = saida(cj[0], cj[1]), zl = Z_SAI[zp_k(k)], pa = pa_k(k), c = cel_k(k),
+                                                         rr = k == 30 ? R_30 : R_12, aa = k == 30 ? A_30 : A_12)
+    concat([s, s + [0, 0, 4], pol(R_IN, a, s[2] + 12), pol(R_IN, a, Z_12), pol(rr, a, Z_12)], arco_pts(rr, a, aa, Z_12),
+           [pol(rr, aa, zl), pol(R_GUIA + 20, g_k(k), zl), pol(R_GUIA, g_k(k), zl), cel_pt(c, 24, pa, zl), cel_pt(c, 19, pa, zl - 2.5), cel_pt(c, 19, pa, Z_BLOCO)])
   : let(cj = cj_do_canal(k), a = mini_ang(cj[0], cj[1]), s = saida(cj[0], cj[1]), zl = Z_SAI[zp_k(k)], pa = pa_k(k), c = D_ ? cel_k(k) : 0)
   D_ ? [s, s + [0, 0, 4], pol(R_IN, a, s[2] + 12), pol(R_IN, a, zl), pol(R_GUIA + 20, g_k(k), zl), pol(R_GUIA, g_k(k), zl),          // D3: do sulco vai ao bloco
         cel_pt(c, 24, pa, zl), cel_pt(c, 19, pa, zl - 2.5), cel_pt(c, 19, pa, Z_BLOCO)]                                              // da SUA célula
@@ -771,7 +788,9 @@ module mangueiras_d() {
     } else if (ext(k)) {                                                                 // D4: HCl e Tris dos frascos externos (pelo feixe)
       o = O_FEIXE[kf(k)][1]; e = ext_sobe(k); xr = sqrt(e[2] * e[2] - o * o); a0 = ang_xy(p_feixe(o, xr));
       tronco = concat([p_feixe(o), p_feixe(o, 0, Z_CANAL), p_feixe(o, xr, Z_CANAL)], arco_pts(e[2], a0, e[1], Z_EXT), [pol(R_SOBE, e[1], Z_OMBRO - 6)]);   // canaleta → desce pelo fundo → arco por baixo do deck → sobe
-      if (k == 29) mangueira(concat(tronco, ve), 3.2, col);                                  // Tris: um tubo só até a mini 29
+      if (k == 30) mangueira(concat([p_feixe(o), p_feixe(o, 0, Z_EXT - 4), p_feixe(o - 1.3, 0, Z_EXT), pol(R_FX + 6, 180, Z_EXT), pol(R_PAD, 180, Z_EXT)],   // D6: padrão (PTFE 1/16")
+                                 arco_pts(R_PAD, 180, e[1], Z_EXT), [pol(R_SOBE, e[1], Z_OMBRO - 6)], ve), 1.6, col);   // sai da coluna em 180°, arco por baixo da canaleta
+      else if (k == 29) mangueira(concat(tronco, ve), 3.2, col);                                  // Tris: um tubo só até a mini 29
       else {                                                                                 // HCl: tronco até o começo do arco, Y, e 2 ramos (como a água)
         if (k == 4) { mangueira(concat(tronco, [ve[0], ve[1]]), 3.2, col); y_conector(ve[1]); }
         mangueira([for (n = [1:len(ve) - 1]) ve[n]], 3.2, col);
@@ -798,12 +817,13 @@ function via_agitador(n) = let(i = A_AG[n][0], m = A_AG[n][1], o = O_FIOS[2 + n]
             : [pol(R_F - 9, ang_fr(i), 11), pol(130, ang_fr(i), 11), pol(122, m, 11), pol(24, m, 11)], [for (d = A_AG[n][2]) [d[0], d[1], 11]], [[P[0], P[1], 11]]);   // z 11: acima do poste fixo
 module fios_servico() for (q = [0:1 + len(A_AG)]) let(v = via_cabo(O_FIOS[q], R_CABO[q + 1], 1.4))
   mangueira(q < 2 ? v : concat(via_agitador(q - 2), [for (x = [1:len(v) - 1]) v[x]]), 1.4, ["#7f8c8d", "#2980b9", "#e67e22", "#d35400"][q]);   // vazamento, reed, agitadores
-YT_D = [162, 169, 174, 169, 164, 159];   // D4: y onde cada ligação do feixe (O_FEIXE) chega à sua faixa: quanto mais longe do meio, mais baixo
+YT_D = [162, 169, 174, 169, 164, 159, 157];   // D6: + padrão (−16,7)   // D4: y onde cada ligação do feixe (O_FEIXE) chega à sua faixa: quanto mais longe do meio, mais baixo
                                          // (assim a perna de um não passa por cima da faixa do vizinho; com 6 ligações as diagonais ficavam a −1,7 mm)
+function zp_fx(n) = n == 6 ? 10.8 : 9;   // D6: o padrão passa por cima da orelha do M3 do poste em 150° (z 6–9)
 module feixe_fixo() {   // no prato fixo: bocais de trás → calha → poste (não gira); a mesma ordem lateral do feixe da torre
   for (n = [0:len(O_FEIXE) - 1]) let(a = porta_fx(n), P = p_feixe(O_FEIXE[n][1]))
     let(yt = abs(a - 90) > 10 ? 156 : 162)                                                         // passa POR BAIXO do rolamento (R105–150)
-    mangueira(concat(n >= 4 ? curva(via_frx(n - 4)) : [], [pol(R1 - 3, a, z_tubo_prato(n)), pol(R1 - 10, a, z_tubo_prato(n))], D_ ? [[P[0], YT_D[n], z_tubo_prato(n)]] : [], [[P[0], yt, z_tubo_prato(n)], [P[0], 151.5, 2.8], [P[0], 101, 2.8], [P[0], 94, 9], [P[0], P[1], 9], [P[0], P[1], H_GIRO]]), O_FEIXE[n][2], O_FEIXE[n][3]);
+    mangueira(concat(n >= 4 ? curva(via_frx(n - 4)) : [], [pol(R1 - 3, a, z_tubo_prato(n)), pol(R1 - 10, a, z_tubo_prato(n))], D_ ? [[P[0], YT_D[n], z_tubo_prato(n)]] : [], [[P[0], yt, z_tubo_prato(n)], [P[0], 151.5, 2.8], [P[0], 101, 2.8], [P[0], 94, zp_fx(n)], [P[0], P[1], zp_fx(n)], [P[0], P[1], H_GIRO]]), O_FEIXE[n][2], O_FEIXE[n][3]);
 }
 // ======================= D4: FRASCOS EXTERNOS (HCl e Tris) no prato fixo =======================
 // O HCl (limpeza das 2 células, ~160 mL/mês) e o Tris (calibração do pH da T, ~40 mL/mês) não cabem 30 dias numa gaveta de 60 mL
@@ -815,15 +835,22 @@ module feixe_fixo() {   // no prato fixo: bocais de trás → calha → poste (n
 // pelo bocal de trás (70° HCl, 63° Tris) → calha → poste → coluna do meio → canaleta → deck (feixe_fixo + mangueiras_d).
 // Os frascos ficam FORA de tudo o que gira (R ≥ 216; a torre vai até R203): o giro de ±172° não bate (validar_juntas.py, teste GIRO).
 FRX_D = 91; FRX_H = 216; FRX_TOPO = [160, 188, 201];          // Nalgene 2002-0032: corpo, ombro, gargalo (ESTIMADO), topo da tampa = 216
-FRX_A = [66, 36]; FRX_R = 270;                                // centro dos frascos: HCl (66°) e Tris (36°)
+FRX_A = concat([66, 36], PAD_ ? [138] : []); FRX_R = 270;     // centro dos frascos: HCl (66°) e Tris (36°); D6: padrão (138°, R258, atrás à esquerda)
+// D6: cada frasco = [Ø, altura com a tampa, [fim do corpo, fim do ombro, topo do gargalo], Ø da tampa, raio do gargalo, raio do centro]
+// 500 mL: Nalgene 2002-0016 (PEAD, boca estreita): Ø73 × 170, gargalo Ø21 por dentro, tampa de 28 mm (página do produto na Thermo
+// Fisher); ombro, gargalo e tampa ESTIMADOS.
+FRXS = [[FRX_D, FRX_H, FRX_TOPO, 41, 19, FRX_R], [FRX_D, FRX_H, FRX_TOPO, 41, 19, FRX_R], [73, 170, [128, 150, 163], 31, 13, 258]];
+SUPP_A = [125, 151];                                          // D6: M3 do suporte do padrão (13° do frasco: a chave passa; fora da emenda de 120° do prato)
 SUPFR_A = [22, 51]; SUPFR_R0 = 206.5; SUPFR_E = 6;            // M3 do suporte (fora dos frascos: a chave de Ø24 passa), face de dentro e espessura da parede
 SUPFR_Z = [-3, 1];                                            // placa do suporte: no chão da mesa (os pés do prato têm 3 mm), topo em z 1
 COPO = [FRX_D / 2 + 0.4, FRX_D / 2 + 2.9, 40];                // copo de cada frasco: raio de dentro, de fora, altura
 F_SUPFR = [for (a = SUPFR_A) ["suporte-prato", pol(SUPFR_R0 + SUPFR_E, a, 15), [-cos(a), -sin(a), 0], SUPFR_E, "esc", "ins"]];   // MUNDO
+F_SUPP = [for (a = SUPP_A) ["suporte-prato", pol(SUPFR_R0 + SUPFR_E, a, 15), [-cos(a), -sin(a), 0], SUPFR_E, "esc", "ins"]];   // MUNDO (D6)
 FRX_TUBO = [[7, 0], [-8, 0]];                                 // furos da tampa (coordenadas do frasco): sucção e respiro
-FRX_ZH = [236, 244];                                          // altura da volta de cada tubo (por cima dos 2 frascos, cada um na sua)
+FRX_ZH = [236, 244, 190];                                        // altura da volta de cada tubo (por cima dos 2 frascos, cada um na sua)
 R_DESCE = 216;                                                // os tubos descem a R216 (num pente do suporte) e entram no bocal
-function frx_xy(c) = pol(FRX_R, FRX_A[c], 0);
+function frx_xy(c) = pol(FRXS[c][5], FRX_A[c], 0);
+function copo(c) = [FRXS[c][0] / 2 + 0.4, FRXS[c][0] / 2 + 2.9, 40];   // D6: copo de cada frasco
 function _bz(a, b, c, n = 6) = [for (k = [1:n - 1]) let(t = k / n) (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c];
 function curva(P, r = 16) = len(P) < 3 ? P : concat([P[0]], [for (i = [1:len(P) - 2]) let(u = (P[i] - P[i - 1]) / norm(P[i] - P[i - 1]),
   v = (P[i + 1] - P[i]) / norm(P[i + 1] - P[i]), t = min(r, norm(P[i] - P[i - 1]) / 2, norm(P[i + 1] - P[i]) / 2))
@@ -831,25 +858,26 @@ function curva(P, r = 16) = len(P) < 3 ? P : concat([P[0]], [for (i = [1:len(P) 
 function via_frx(c) = let(q = frx_xy(c) + [FRX_TUBO[0][0] * cos(FRX_A[c]), FRX_TUBO[0][0] * sin(FRX_A[c]), 0], a = PORTAS_TRAS[4 + c][0], zh = FRX_ZH[c])
   [[q[0], q[1], SUPFR_Z[1] + 4], [q[0], q[1], zh - 8], [q[0], q[1], zh], pol(R_DESCE, a, zh), pol(R_DESCE, a, 16), pol(R_DESCE - 4, a, 10), pol(SUPFR_R0 - 2, a, z_tubo_prato(4 + c))];
 module frasco_externo(c, liq = false, parte = "tudo") translate(frx_xy(c) + [0, 0, SUPFR_Z[1]]) rotate(FRX_A[c]) {
-  // Nalgene 2002-0032 (comprado; forma de vitrine, medidas do fabricante onde há, o resto ESTIMADO): corpo Ø91 com fundo de raio 6,
-  // ombro curvo de z 160 a 188, gargalo Ø38 com 2 voltas de rosca, tampa 38-430 Ø41 × 15 com 30 estrias
-  R = FRX_D / 2; Rg = 19;
+  // Nalgene 2002-0032 / 2002-0016 (comprados; forma de vitrine, medidas do fabricante onde há, o resto ESTIMADO): corpo com fundo de
+  // raio 6, ombro curvo, gargalo com 2 voltas de rosca, tampa com 30 estrias (D6: medidas de cada frasco em FRXS)
+  F = FRXS[c]; R = F[0] / 2; H = F[1]; T = F[2]; dc = F[3]; Rg = F[4];
   perfil = concat([[0, 0]], [for (k = [0:8]) let(t = -90 + 90 * k / 8) [R - 6 + 6 * cos(t), 6 + 6 * sin(t)]],
-                  [for (k = [0:16]) let(t = k / 16) [R - (R - Rg) * (1 - cos(90 * t)), FRX_TOPO[0] + (FRX_TOPO[1] - FRX_TOPO[0]) * sin(90 * t)]],
-                  [[Rg, FRX_TOPO[2]], [Rg - 1.6, FRX_TOPO[2]], [Rg - 1.6, FRX_TOPO[1] - 2], [R - 1.2, FRX_TOPO[0] - 1], [R - 1.2, 6], [R - 7, 1.2], [0, 1.2]]);
+                  [for (k = [0:16]) let(t = k / 16) [R - (R - Rg) * (1 - cos(90 * t)), T[0] + (T[1] - T[0]) * sin(90 * t)]],
+                  [[Rg, T[2]], [Rg - 1.6, T[2]], [Rg - 1.6, T[1] - 2], [R - 1.2, T[0] - 1], [R - 1.2, 6], [R - 7, 1.2], [0, 1.2]]);
   if (parte != "tampa") {
     rotate_extrude($fn = 128) polygon(perfil);                                                            // frasco oco (parede 1,2)
-    for (z = [FRX_TOPO[1] + 3, FRX_TOPO[1] + 7]) translate([0, 0, z]) rotate_extrude($fn = 64) translate([Rg, 0]) circle(r = 0.7, $fn = 12);   // rosca (2 voltas, só vitrine)
+    for (z = [T[1] + 3, T[1] + 7]) translate([0, 0, z]) rotate_extrude($fn = 64) translate([Rg, 0]) circle(r = 0.7, $fn = 12);   // rosca (2 voltas, só vitrine)
   }
-  if (parte != "corpo") difference() {                                                              // tampa 38-430 (Ø41 × 15, ESTIMADO) com 2 furos
-    union() { translate([0, 0, FRX_TOPO[2] - 12]) difference() { cylinder(d = 41, h = FRX_H - FRX_TOPO[2] + 12, $fn = 64); translate([0, 0, -1]) cylinder(d = 37.6, h = 13, $fn = 48); }
-              for (k = [0:29]) rotate(k * 12) translate([20.5, 0, FRX_TOPO[2] - 10]) cylinder(d = 1.2, h = FRX_H - FRX_TOPO[2] + 8, $fn = 8); }   // estrias
-    translate([0, 0, FRX_H - 0.6]) difference() { cylinder(d = 38, h = 1); cylinder(d = 34, h = 1); }   // degrau do topo
-    translate([FRX_TUBO[0][0], FRX_TUBO[0][1], FRX_TOPO[2]]) cylinder(d = 3.6, h = 30, $fn = 16);
-    translate([FRX_TUBO[1][0], FRX_TUBO[1][1], FRX_TOPO[2]]) cylinder(d = 2, h = 30, $fn = 12);
+  if (parte != "corpo") difference() {                                                              // tampa (ESTIMADO) com 2 furos
+    union() { translate([0, 0, T[2] - 12]) difference() { cylinder(d = dc, h = H - T[2] + 12, $fn = 64); translate([0, 0, -1]) cylinder(d = dc - 3.4, h = 13, $fn = 48); }
+              for (k = [0:29]) rotate(k * 12) translate([dc / 2, 0, T[2] - 10]) cylinder(d = 1.2, h = H - T[2] + 8, $fn = 8); }   // estrias
+    translate([0, 0, H - 0.6]) difference() { cylinder(d = dc - 3, h = 1); cylinder(d = dc - 7, h = 1); }   // degrau do topo
+    translate([FRX_TUBO[0][0], FRX_TUBO[0][1], T[2]]) cylinder(d = c == 2 ? 2 : 3.6, h = 30, $fn = 16);   // D6: o PTFE 1/16" passa num furo de Ø2
+    translate([FRX_TUBO[1][0], FRX_TUBO[1][1], T[2]]) cylinder(d = 2, h = 30, $fn = 12);
   }
+  if (c == 2 && parte != "corpo") color("#f5f5f0") translate([FRX_TUBO[1][0], FRX_TUBO[1][1], H]) { cylinder(d = 2, h = 6, $fn = 12); translate([0, 0, 6]) cylinder(d = 25, h = 9, $fn = 48); }   // D6: filtro de seringa PTFE 0,2 µm no respiro
 }
-module frasco_liquido(c) translate(frx_xy(c) + [0, 0, SUPFR_Z[1] + 1.3]) cylinder(r = FRX_D / 2 - 1.5, h = 120, $fn = 64);   // líquido (só visual; fora do color() do frasco, senão herda a cor dele)
+module frasco_liquido(c) translate(frx_xy(c) + [0, 0, SUPFR_Z[1] + 1.3]) cylinder(r = FRXS[c][0] / 2 - 1.5, h = c == 2 ? 95 : 120, $fn = 64);   // líquido (só visual; fora do color() do frasco, senão herda a cor dele)
 module suporte_frascos() difference() {   // PETG, 1 peça: placa no chão, parede contra as 2 orelhas do prato, 2 copos e 2 pentes dos tubos
   union() {
     translate([0, 0, SUPFR_Z[0]]) linear_extrude(SUPFR_Z[1] - SUPFR_Z[0]) hull() {                   // placa
@@ -865,11 +893,30 @@ module suporte_frascos() difference() {   // PETG, 1 peça: placa no chão, pare
   translate([0, 0, SUPFR_Z[0] - 1]) cylinder(r = SUPFR_R0, h = 60, $fn = 360);                      // a placa começa na parede (o prato e as orelhas ficam por dentro)
   for (c = [0:1]) let(a = PORTAS_TRAS[4 + c][0]) rotate(a) translate([R_DESCE - 4, -1.7, 8]) cube([6, 3.4, 40]);   // fenda do tubo (aberta para dentro: entra de pressão)
 }
+// D6: SUPORTE DO PADRÃO (PETG, 1 peça, atrás à esquerda): o 3º frasco não cabe no suporte de 2 (com 3 copos ele passaria de 256 mm) e o
+// bocal do padrão fica em 114° (o PTFE corre em x = −16,7, do lado dos fios: na ordem do feixe, o maior ângulo). Placa no chão, parede
+// contra 2 orelhas novas do prato (M3 deitados em 125° e 151°), 1 copo (Ø73,8 por dentro) e 1 pente com fenda de 1,8 para o PTFE.
+module suporte_padrao() let(c = 2, a = PORTAS_TRAS[6][0]) difference() {
+  union() {
+    translate([0, 0, SUPFR_Z[0]]) linear_extrude(SUPFR_Z[1] - SUPFR_Z[0]) hull() {                   // placa
+      translate(frx_xy(c)) circle(r = copo(c)[1], $fn = 96);
+      for (b = [SUPP_A[0] - 4, SUPP_A[1] + 4]) translate(pol(SUPFR_R0, b, 0)) square(1, center = true);
+      translate(pol(R_DESCE + 2, a, 0)) circle(r = 7, $fn = 24);
+    }
+    translate([0, 0, SUPFR_Z[0]]) arco(SUPP_A[0] - 4, SUPP_A[1] + 4, SUPFR_R0 + SUPFR_E, SUPFR_R0, 22 - SUPFR_Z[0]);   // parede (encosta nas orelhas)
+    translate(frx_xy(c) + [0, 0, SUPFR_Z[1] - 0.01]) anel(copo(c)[1], copo(c)[0], copo(c)[2]);       // copo do frasco
+    rotate(a) translate([R_DESCE - 3, -5, SUPFR_Z[1] - 0.01]) cube([8, 10, 30]);                      // pente do tubo
+  }
+  furos_passa(F_SUPP);
+  translate([0, 0, SUPFR_Z[0] - 1]) cylinder(r = SUPFR_R0, h = 60, $fn = 360);
+  rotate(a) translate([R_DESCE - 4, -0.9, 8]) cube([6, 1.8, 40]);                                     // fenda do PTFE (entra de pressão)
+}
 module frascos_externos() {
   color(C_CASCA) suporte_frascos();
-  for (c = [0:1]) {                                                    // corpo de PEAD natural (leitoso, translúcido) e tampa na cor do canal
+  if (PAD_) color(C_CASCA) suporte_padrao();
+  for (c = [0:len(FRX_A) - 1]) {                                      // corpo de PEAD natural (leitoso, translúcido) e tampa na cor do canal
     color([0.93, 0.93, 0.9, 0.55]) frasco_externo(c, false, "corpo");
-    color([FR_EXT[c][2] == "#c0392b" ? 0.9 : 0.3, 0.75, 0.6, 0.35]) frasco_liquido(c);
+    color(c == 2 ? [0.95, 0.85, 0.7, 0.35] : [FR_EXT[c][2] == "#c0392b" ? 0.9 : 0.3, 0.75, 0.6, 0.35]) frasco_liquido(c);
     color(FR_EXT[c][2]) frasco_externo(c, false, "tampa");
   }
 }
@@ -1127,7 +1174,8 @@ LISTA_PECAS = concat(_ns("prato_setor_", 6), [["poste_fixo", 1, "impressa"], ["r
    ["cassete", NC, "impressa"], ["trilho_cassete", 2 * NC, "impressa"], ["chamine", 1, "impressa"], ["bandeja_gota", 1, "impressa"],
    ["suporte_camara", D_ ? 2 : 1, "câmara"], ["cilindro_camara", 1, "impressa"], ["guia_saidas", 1, "impressa"]],   // D3: 2 câmaras (T e C)
   _ns("coroa_terco_", len(COROA_CORTE)), _ns("piso_coroa_terco_", len(PISO_COROA_CORTE)), [["tampa_sondas", 1, "impressa"], ["tubos", 1, "tubo"]], TIPO_ == "C" || D_ ? [["tampao_ph", 1, "impressa"]] : [],
-  D_ ? [["suporte_frascos", 1, "impressa"], ["frasco_externo", 2, "comprada"]] : []);   // D4: frascos externos de 1 L (HCl e Tris)   // D3: tampão na célula C
+  D_ ? [["suporte_frascos", 1, "impressa"], ["frasco_externo", 2, "comprada"]] : [],
+  PAD_ ? [["suporte_frascos_padrao", 1, "impressa"], ["frasco_externo_padrao", 1, "comprada"]] : []);   // D6: padrão ARL-P1 (500 mL)   // D4: frascos externos de 1 L (HCl e Tris)   // D3: tampão na célula C
 module G() translate([0, 0, H_GIRO]) children();
 module montada(n, k = 0) {
   if (MARCO) { cube(1); translate([100, 0, 0]) cube(2); translate([0, 100, 0]) cube(3); translate([0, 0, 100]) cube(4); } else
@@ -1171,6 +1219,8 @@ module montada(n, k = 0) {
   else if (n == "tampao_ph") G() if (D_) cel_tr(1) translate([0, 0, Z_CAM]) tampao_ph(); else translate([0, 0, Z_CAM]) tampao_ph();
   else if (n == "suporte_frascos") suporte_frascos();                          // D4 (MUNDO: não gira)
   else if (n == "frasco_externo") frasco_externo(k);
+  else if (n == "suporte_frascos_padrao") suporte_padrao();                 // D6 (MUNDO: não gira)
+  else if (n == "frasco_externo_padrao") frasco_externo(2);
   else if (n == "tubos") { G() { mangueiras(); cabo_12v(); fios_servico(); cabos_coroa(); for (c = [0:NC - 1]) rotate(ANG_CAS[c]) chicote_cassete(); } feixe_fixo(); }   // mangueiras e fios
 }
 // PEÇAS DE TESTE DAS JUNTAS (r18f): pedaços recortados das PRÓPRIAS peças (mesmas folgas), para imprimir antes da torre
@@ -1235,12 +1285,13 @@ module peca(n) {
   else if (n == "tampao_ph" && D_) rotate([180, 0, 0]) translate([-cam_ph_xy()[0], -cam_ph_xy()[1], -Z_CAM - cam_topo_bloco() - 2]) rotate(-CEL_ROT) translate([-CEL_XY[1][0], -CEL_XY[1][1], -H_GIRO]) montada(n);   // D3: da célula C
   else if (n == "tampao_ph") rotate([180, 0, 0]) translate([-cam_ph_xy()[0], -cam_ph_xy()[1], -H_GIRO - Z_CAM - cam_topo_bloco() - 2]) montada(n);   // aba na mesa
   else if (n == "suporte_frascos") translate([0, 0, -SUPFR_Z[0]]) rotate(-(FRX_A[0] + FRX_A[1]) / 2) translate(-pol(232, (FRX_A[0] + FRX_A[1]) / 2, 0)) montada(n);   // placa na mesa
+  else if (n == "suporte_frascos_padrao") translate([0, 0, -SUPFR_Z[0]]) rotate(-134.5) translate(-pol(240, 134.5, 0)) montada(n);   // D6: placa na mesa
   else if (n == "tampa_sondas") translate([0, 0, 5]) rotate([180, 0, 0]) translate([0, 0, -H_GIRO - Z_COROA - H_COROA + 5]) montada(n);   // r18g: aba na mesa
 }
 
 // FIXADORES(): todos os parafusos no MUNDO, para o validador e para ver no 3D
 function gzl(L) = [for (f = L) [f[0], f[1] + [0, 0, H_GIRO], f[2], f[3], f[4], f[5]]];
-function FIXADORES() = concat(F_PRATO_ROL, F_ROL_BASE, F_POSTE, D_ ? F_SUPFR : [],
+function FIXADORES() = concat(F_PRATO_ROL, F_ROL_BASE, F_POSTE, D_ ? F_SUPFR : [], PAD_ ? F_SUPP : [],
   gzl(concat(F_TRAVA, F_PISO, F_COLUNA_C, F_COL_PISO, F_COL_OMBRO, F_BRACO, F_DECK, F_TAMBOR, F_TAMBOR_PE, F_ANEL, F_TRILHO, F_CHAMINE, F_CANALETA,
              F_CILINDRO, F_SUPORTE, F_GUIA, F_COROA)));
 // para ver os parafusos no 3D (mostrar_fixadores no painel)

@@ -87,6 +87,21 @@ class I2C:
         raise OSError(19, "no I2C on the PC")
 
 
+class UART:
+    """fake UART: keeps what was written; read() returns `response` (the DRS answers nothing on the PC)"""
+    def __init__(self, id=0, baudrate=9600, tx=None, rx=None, timeout=0):
+        self.id, self.baudrate, self.tx, self.rx = id, baudrate, tx, rx
+        self.writes = []
+        self.response = b""
+
+    def write(self, buf):
+        self.writes.append(bytes(buf))
+        return len(buf)
+
+    def read(self, n=None):
+        return self.response or None
+
+
 class WDT:
     """fake watchdog: keeps the last feed. expired() tells whether the Pico would have reset."""
     last = None

@@ -9,17 +9,33 @@
 #    boron (TA 2.5 mmol/kg ≈ 7.2 dKH at pH 8.1, salinity 35), KH TIT (channel 6, HCl 0.05 mol/kg) removes alkalinity,
 #    the pH comes from the charge balance; instant electrode mV = E0 − S·pH with E0 400 mV, the Nernst slope at the
 #    cell temperature and a small Gaussian noise (seeded: the same seed gives the same curve);
+#  - AS7341 (arl/fake_color.py, the mirror of calc/src/chem.rs): LED off = dark counts; cell c = the colored product of
+#    each color method once all its reagents are in (Beer–Lambert per channel, extent 1 − exp(−t/τ), τ × tau_scale);
+#    cell t = the Ca/Mg indicator turning from red to blue as EDTA (channels 8 and 11) takes the metal. `water` holds the
+#    sump composition (ppm) the sample brings; `standard` = what the ARL-P1 bottle (channel 30) brings (mg/kg, in RO);
+#  - fluorometer (arl/fake_fluor.py, the mirror of calc/src/fluor.rs): each OPT101 sees the cuvette's glow with its
+#    LED lit (background + sample matrix + reagent + analyte; OPA reaction 1 − exp(−t/τ) since the OPA, τ × tau_scale),
+#    dark ~5 mV with the LED off, relative noise `fluor_noise`; `water` also holds nh4 (ppm) and chlorophyll (µg/L);
 #  - temperature 25 °C, EC 53 mS/cm, ORP 352 mV; leak, dock and rotation controlled by the test;
+#  - power box: `alarms` = the signals in alarm (or a JSON list in `signal_file`, re-read at most every 100 ms: pc.py
+#    --signals), `drs` = the battery reading (None = the DRS does not answer);
 #  - the watchdog is the shim's machine.WDT: it keeps the last feed and tells whether the Pico would have reset.
+import json
+import math
 import random
 import machine
 import utime
 from arl import seawater as W
+from arl import fake_color as FC
+from arl import fake_fluor as FF
 from arl.hal import HAL, NotAvailable, SensorError
 
-MAX_STEP_S = 0.02
+# longest time one integration covers: 2 × the firmware's PERIOD_MS. A normal loop turn (sleep(0.02) returns after
+# ~26-30 ms on macOS) is integrated in full; only a stalled host (CPU load, a frozen process) is cut, so the simulated
+# pumps never jump past what the firmware checks between scale readings (at 4 g/s, 0.04 s moves at most 0.16 g)
+MAX_STEP_S = 0.04
 HCL_KH_TIT, HCL_CLEANING = 0.05, 0.1                       # mol/kg
-FAST_FLOW = {"sample": 4.0, "ro": 4.0, "waste": 4.0, "hcl": 2.0, "tris": 2.0, "reagent": 0.05}
+FAST_FLOW = {"sample": 4.0, "ro": 4.0, "waste": 4.0, "hcl": 2.0, "tris": 2.0, "reagent": 0.05, "standard": 0.2}
 
 
 class HalFake(HAL):
@@ -32,6 +48,13 @@ class HalFake(HAL):
         self.factor = {}                      # channel → flow multiplier
         cells = cfg.CELLS or (None,)
         self.cells = {c: {"kg": 0.0, "alk": 0.0, "dic": 0.0, "bt": 0.0, "tris": 0.0} for c in cells}
+        self.mix = {c: {"an": {}, "reag": {}, "edta": 0.0, "sample_kg": 0.0, "done": {}} for c in cells}
+        self.water = dict(FC.WATER, **FF.WATER)   # ppm (µg/L for chlorophyll) the sample brings (the "sump")
+        self.standard = dict(FC.STANDARD)     # mg/kg the standard bottle brings (a test may degrade it)
+        self.pumped = {}                      # channel → g moved so far (for the tests)
+        self.tau_scale = 1.0                  # pc.py --fast: color reactions 100 × faster
+        self.color_noise = 0.001              # relative noise of the AS7341 counts (ESTIMATED)
+        self.fluor_noise = 0.002              # relative noise of the fluorometer glow (LED + OPT101, ESTIMATED)
         self.pumps = {}                       # channel → direction
         self.stirrers = {}
         self.leds = {}
@@ -50,6 +73,10 @@ class HalFake(HAL):
         self.cause = "power_on"
         self.rnd = random.Random(seed)
         self.sensor_failure = None            # name of the sensor that will raise OSError
+        self.alarms = set()                   # power box: signals in alarm
+        self.signal_file = None               # power box (pc.py --signals): JSON list of the signals in alarm
+        self._signals_t = None
+        self.drs = {"vbat_V": 26.41, "ibat_A": 0.52, "tbat_C": 24.1, "vout_V": 24.02, "iout_A": 2.9, "faults": []}
         self._t = utime.ticks_ms()
         self.all_off()
 
@@ -57,8 +84,11 @@ class HalFake(HAL):
     def _integrate(self):
         now = utime.ticks_ms()
         # a stalled host (CPU load) must not jump the simulated pumps past the dose ceiling: the firmware checks the mass
-        # between integrations, so each step is capped (at the fast flows, 0.02 s moves at most 0.08 g)
-        dt = min(utime.ticks_diff(now, self._t) / 1000, MAX_STEP_S)
+        # between integrations, so each step is capped at MAX_STEP_S (a normal loop turn passes whole)
+        # (the fluorometer doses by time, with no scale to check: its minis integrate the whole interval)
+        dt = utime.ticks_diff(now, self._t) / 1000
+        if not hasattr(self.cfg, "UL_S"):
+            dt = min(dt, MAX_STEP_S)
         self._t = now
         if dt <= 0:
             return
@@ -71,14 +101,18 @@ class HalFake(HAL):
             else:
                 g = self.flow[ctype] * dt * self.factor.get(channel, 1.0)
             c = self.cells[cell]
+            self.pumped[channel] = self.pumped.get(channel, 0.0) + g
             if ctype == "waste":
                 f = 0.0 if c["kg"] <= g / 1000 else (c["kg"] - g / 1000) / c["kg"]
                 for k in c:
                     c[k] *= f
+                self._scale_mix(cell, f)
                 continue
             kg = g / 1000
             if ctype == "sample":
                 self.add_sample(cell, kg)
+            elif ctype == "standard":
+                self.add_standard(cell, kg)
             elif ctype == "hcl":
                 self.add_acid(cell, kg, HCL_CLEANING)
             elif channel == 6 and self.cfg.DEV == "tower":
@@ -87,14 +121,58 @@ class HalFake(HAL):
                 c["kg"] += kg
                 if ctype == "tris":
                     c["tris"] += 0.04 * kg
+                if ctype == "reagent":
+                    self.add_reagent(cell, channel, kg)
 
     def add_sample(self, cell, kg):
         """kg of seawater (TA sample_ta, pH sample_ph) into the cell"""
         c = self.cells[cell]
         c["kg"] += kg
+        m = self.mix[cell]
+        m["sample_kg"] += kg
+        for k, ppm in self.water.items():
+            m["an"][k] = m["an"].get(k, 0.0) + ppm * kg
         c["alk"] += self.sample_ta * kg
         c["dic"] += W.dic_from(self.sample_ta, self.sample_ph, self.salinity, self.temperature) * kg
         c["bt"] += W.bt(self.salinity) * kg
+
+    def add_standard(self, cell, kg):
+        """kg of ARL-P1 into the cell: the analytes of the color methods in RO (no alkalinity, no boron)"""
+        self.cells[cell]["kg"] += kg
+        an = self.mix[cell]["an"]
+        for k, mg_kg in self.standard.items():
+            an[k] = an.get(k, 0.0) + mg_kg * kg
+
+    def _scale_mix(self, cell, f):
+        m = self.mix[cell]
+        for d in (m["an"], m["reag"]):
+            for k in d:
+                d[k] *= f
+        m["edta"] *= f
+        m["sample_kg"] *= f
+        if f == 0:
+            m["done"] = {}
+
+    def add_reagent(self, cell, channel, kg):
+        """a kit reagent: EDTA titrant, indicator, or one of a color method (its reaction clock restarts)"""
+        m = self.mix[cell]
+        m["reag"][channel] = m["reag"].get(channel, 0.0) + kg
+        m["edta"] += FC.EDTA.get(channel, 0.0) * kg
+        if self.cfg.DEV == "fluorometer":
+            if channel == FF.OPA_CHANNEL:
+                m["done"]["opa"] = utime.ticks_ms()
+            elif channel == FF.STANDARD_CHANNEL:
+                m["an"]["nh4"] = m["an"].get("nh4", 0.0) + FF.STANDARD_NH4_PPM * kg
+            return
+        for name, meth in FC.COLOR.items():
+            if channel in meth["needs"] and all(m["reag"].get(k, 0) > FC.REAGENT_MIN_KG for k in meth["needs"]):
+                m["done"][name] = utime.ticks_ms()
+
+    def _extent(self, cell, name, meth):
+        t0 = self.mix[cell]["done"].get(name)
+        if t0 is None:
+            return 0.0
+        return 1.0 - math.exp(-utime.ticks_diff(utime.ticks_ms(), t0) / 1000.0 / (meth["tau_s"] * self.tau_scale))
 
     def add_acid(self, cell, kg, conc):
         """kg of HCl at conc mol/kg into the cell: removes alkalinity"""
@@ -184,19 +262,63 @@ class HalFake(HAL):
         return 352.0
 
     def as7341(self, cell):
+        """counts of the cell's AS7341: dark with the LED off; the empty vial gives exactly BASE"""
         self._sensor("as7341")
-        base = {"f1": 812, "f2": 2301, "f3": 4410, "f4": 6120, "f5": 8034, "f6": 9850, "f7": 12011, "f8": 18342,
-                "clear": 30210, "nir": 1530}
-        return dict(base)
+        if not self.leds.get(cell):
+            return {k: FC.DARK for k in FC.BASE}
+        c, m = self.cells[cell], self.mix[cell]
+        if c["kg"] <= 1e-6:
+            return dict(FC.BASE)
+        view = {"kg": c["kg"], "an": m["an"], "reag": m["reag"], "edta": m["edta"]}
+        if cell == "t":
+            bands = FC.titration_bands(view, W.density(self.salinity))
+        else:
+            bands = FC.color_bands(view, lambda name, meth: self._extent(cell, name, meth))
+        flat = FC.SAMPLE_BACKGROUND * m["sample_kg"] / c["kg"]
+        return {k: max(0, int(round(v * (1 + self.rnd.gauss(0, self.color_noise))))) for k, v in FC.counts(bands, flat).items()}
 
     def fluor_led(self, led, on):
         self.leds[led] = on
 
     def opt101_V(self, input_n):
-        """dark ~5 mV; with the method LED lit, adds the signal (the ruby goes into "chl")"""
+        """dark ~5 mV; with the method LED lit, adds the cuvette's glow (fake_fluor: the ruby goes into "chl")"""
         self._sensor("ads1220")
-        led = {0: "uv", 1: "blue"}[input_n]
-        return 0.005 + (({0: 0.42, 1: 0.31}[input_n]) if self.leds.get(led) else 0.0)
+        channel = {0: "opa", 1: "chl"}[input_n]
+        if not self.leds.get({0: "uv", 1: "blue"}[input_n]):
+            return FF.DARK_V
+        c, m = self.cells[None], self.mix[None]
+        meth = FF.METHODS[channel]
+        extent = 1.0
+        if channel == "opa":
+            t0 = m["done"].get("opa")
+            extent = 0.0 if t0 is None else 1.0 - math.exp(-utime.ticks_diff(utime.ticks_ms(), t0) / 1000.0 / (meth["tau_s"] * self.tau_scale))
+        reagent = m["reag"].get(FF.OPA_CHANNEL, 0.0) if channel == "opa" else 0.0
+        g = FF.glow(channel, c["kg"], m["sample_kg"], reagent, m["an"].get(meth["analyte"], 0.0), extent)
+        return FF.DARK_V + g * (1 + self.rnd.gauss(0, self.fluor_noise))
+
+    def signal(self, pin):
+        self._load_signals()
+        for name, (p, level) in self.cfg.SIGNALS.items():
+            if p == pin:
+                return level if name in self.alarms else 1 - level
+        raise NotAvailable("signal %s" % pin)
+
+    def _load_signals(self):
+        if self.signal_file is None:
+            return
+        now = utime.ticks_ms()
+        if self._signals_t is not None and utime.ticks_diff(now, self._signals_t) < 100:
+            return
+        self._signals_t = now
+        try:
+            with open(self.signal_file) as f:
+                self.alarms = set(json.load(f))
+        except (OSError, ValueError):
+            self.alarms = set()
+
+    def battery(self):
+        self._sensor("drs")
+        return dict(self.drs) if self.drs else None
 
     def status_led(self, on):
         self.status_led_on = bool(on)

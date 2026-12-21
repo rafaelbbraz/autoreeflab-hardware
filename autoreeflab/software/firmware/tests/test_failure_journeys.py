@@ -23,7 +23,7 @@ from tower_process import (DEVICE_ID, Tower, assert_nothing_lost, journal_files,
                            wait)
 
 QUICK = {
-    "protocol": "quick", "version": 1, "contract": "2.0", "requires": {"tower": ">=2.0"},
+    "protocol": "quick", "version": 1, "contract": "2.1", "requires": {"tower": ">=2.0"},
     "reagents": [], "calibrations": [],
     "steps": [
         {"id": "sample", "type": "dose", "on": "tower", "cell": "t", "channel": 1, "source": "sample", "mass_g": 2.0,

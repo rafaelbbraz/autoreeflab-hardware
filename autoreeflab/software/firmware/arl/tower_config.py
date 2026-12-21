@@ -1,4 +1,6 @@
-# tower_config.py — dual tower D4 (cells t and c, 29 minis in 8 cassettes, 20 drawers). Pins, addresses and limits.
+# tower_config.py — dual tower D6 (cells t and c, 30 minis in 8 cassettes, 20 drawers). Pins, addresses and limits.
+# D6 = D5 + channel 30: the ARL-P1 mixed standard (500 mL external bottle, mini at K8 j = 0) for the tower's own color
+# curves (STANDARDS_PROPOSAL.md, contract 2.1).
 #
 # Sources:
 #  - channels, cell, name: contract/schemas/tower.map.json (generated from monitor-diy/torre_dupla/modelo/torre.scad, D4).
@@ -14,15 +16,16 @@
 
 class Tower:
     DEV = "tower"
-    MODEL = "dual-tower-D4"
+    MODEL = "dual-tower-D6"
     CELLS = ("t", "c")
     ACTIONS = ("dose", "rinse", "stir", "drain", "read", "rotate", "purge", "stop", "state")
     READ_CHANNELS = ("ph", "temperature", "mass", "as7341", "ec")    # channels of `read`
     CELL_SENSORS = ("ph", "temperature", "mass", "as7341")           # require `cell`; ph only on t
     PH_ONLY_IN = "t"
+    AS7341_LED_MS = 50             # white LED on this long before the AS7341 integrates (warm-up; ESTIMATED)
     N_DRAWERS = 20
 
-    # channel: (name, cell, type). Type: sample, ro, waste, hcl, tris, reagent. Same as tower.map.json.
+    # channel: (name, cell, type). Type: sample, ro, waste, hcl, tris, reagent, standard. Same as tower.map.json.
     CHANNELS = {
         1: ("sample T", "t", "sample"), 2: ("RO T", "t", "ro"), 3: ("waste T", "t", "waste"),
         4: ("HCl → T", "t", "hcl"), 5: ("KH IND", "t", "reagent"), 6: ("KH TIT", "t", "reagent"),
@@ -33,13 +36,14 @@ class Tower:
         19: ("NO3 B", "c", "reagent"), 20: ("NO3 C", "c", "reagent"), 21: ("K-1", "c", "reagent"),
         22: ("K-2", "c", "reagent"), 23: ("K-3", "c", "reagent"), 24: ("IODINE", "c", "reagent"),
         25: ("Si 1a", "c", "reagent"), 26: ("Si 1b", "c", "reagent"), 27: ("Si 2", "c", "reagent"),
-        28: ("Si RED", "c", "reagent"), 29: ("Tris", "t", "tris"),
+        28: ("Si RED", "c", "reagent"), 29: ("Tris", "t", "tris"), 30: ("standard C", "c", "standard"),
     }
     PUMPS_PER_CELL = 1             # tower.map.json "pumps_per_cell": never 2 pumps on the same cell
     SAMPLE = {"t": 1, "c": 13}
     RO = {"t": 2, "c": 14}
     WASTE = {"t": 3, "c": 15}
     HCL = {"t": 4, "c": 12}
+    STANDARD = {"c": 30}           # ARL-P1: only cell c has one (channel 30 never doses on t: it belongs to c)
 
     # ------------------------------------------------------------------ pins (Pico W, GPx numbering)
     I2C_ID, PIN_SDA, PIN_SCL, I2C_FREQ = 0, 4, 5, 100000   # 100 kHz: ~20–30 cm cable to the boards
@@ -73,8 +77,13 @@ class Tower:
     MAX_MASS_G = 40.0              # maximum cell content (ESTIMATED: check against the chamber vial)
     # maximum time of ONE pump running nonstop, per type (s). The minis give ~12 µL/s (monitor-diy/firmware_pico,
     # default UL_S, ESTIMATED until the bench): 8 g of sample take ~11 min.
-    NOMINAL_FLOW_G_S = {"sample": 0.012, "ro": 0.012, "waste": 0.012, "hcl": 0.012, "tris": 0.012, "reagent": 0.012}
-    MAX_TIME_S = {"sample": 1200, "ro": 1200, "waste": 2400, "hcl": 600, "tris": 1200, "reagent": 120}
+    NOMINAL_FLOW_G_S = {"sample": 0.012, "ro": 0.012, "waste": 0.012, "hcl": 0.012, "tris": 0.012, "reagent": 0.012,
+                        "standard": 0.012}
+    # standard: the largest curve point is 2.0 g (~170 s at the nominal flow)
+    MAX_TIME_S = {"sample": 1200, "ro": 1200, "waste": 2400, "hcl": 600, "tris": 1200, "reagent": 120, "standard": 300}
+    # largest single dose per type (refused above it, nothing switches on): a wrong protocol must not empty the 500 mL
+    # standard bottle into the cell (points are 0.25–2.0 g; ESTIMATED margin)
+    MAX_DOSE_G = {"standard": 2.5}
     TIME_FACTOR = 3.0              # per dose: at most 3 × the time predicted by the nominal flow + TIME_MARGIN_S
     TIME_MARGIN_S = 10
 
@@ -94,6 +103,7 @@ class Tower:
     RINSE_STIR_S = 10
     RINSE_RPM = 600
     PURGE_G = 2.0                  # sample pulled and discarded per purge
+    PURGE_G_OF = {"standard": 0.5}  # per channel type, when not PURGE_G: the standard line (PTFE 1/16") spends 0.5 g (proposal §1.3)
     DRAIN_STALL_S = 15             # the mass stopped falling for 15 s: the suction reached the bottom
     DRAIN_TOL_G = 0.2
     ROTATION_MAX_S = 120           # wait for the rotation to reach the dock (REQUIREMENTS G4)

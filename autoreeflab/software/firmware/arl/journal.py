@@ -1,5 +1,5 @@
 # journal.py — the event journal of a standalone instrument, in flash (STANDALONE.md, step 8).
-# Append-only segment files <root>/<first seq, 10 digits>.jl, one contract 2.0 event (envelope) per line. The `seq`
+# Append-only segment files <root>/<first seq, 10 digits>.jl, one contract 2.1 event (envelope) per line. The `seq`
 # keeps growing across restarts (the newest segment tells where it stopped; <root>/seq remembers it when every segment
 # was uploaded). upload() sends the oldest whole segments (≤ batch ≤ 500 events) to POST /api/device/events as ONE
 # streamed batch {"edge": device_id, "events": [...]} — the body never sits in RAM — and deletes each segment whose

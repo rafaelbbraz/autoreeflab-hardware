@@ -1,4 +1,4 @@
-# core.py — the common core of the instruments: contract 2.0 protocol line by line, id memory, watchers.
+# core.py — the common core of the instruments: contract 2.1 protocol line by line, id memory, watchers.
 #
 # One JSON line per message, in memory: the protocol executor (arl/executor.py) in the same program is the sender.
 # Receives: `cmd`. Sends: `hello` and `cap` on connect (and

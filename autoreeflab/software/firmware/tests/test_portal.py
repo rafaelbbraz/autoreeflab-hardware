@@ -165,3 +165,59 @@ def test_setup_led_is_a_slow_double_blink():
     on = [pattern(False, False, t, setup=True) for t in range(0, 2000, 50)]
     assert on[0] and not on[4] and on[6] and not on[10] and not any(on[12:])     # two short blinks per 2 s
     assert pattern(True, False, 200, setup=True) is False                         # alarm still wins
+
+
+# ------------------------------------------------------------------ other standalone devices (NEXT.md step 7)
+@pytest.mark.parametrize("kind, model", [("probes", "probes-sump-v1"), ("fluorometer", "fluorometer-v1"),
+                                         ("power-box", "power-box-v1")])
+def test_every_kind_claims_with_its_own_device_id_and_text(tmp_path, core, kind, model):
+    name = portal_text.text_for(kind)["device"].lower()          # the visible words live only in portal_text.py
+    tower = portal_text.text_for("tower")["device"].lower()
+    network.simulate({"home": "secret"})
+    try:
+        s = Settings(str(tmp_path), unique_id=bytes.fromhex("0011223344556677"), kind=kind)
+        p = P.Portal(s, network.WLAN(network.STA_IF), network.WLAN(network.AP_IF), model=model,
+                     default_core_url=core.url, kind=kind)
+        p.start()
+        html = p.handle("GET", "/", b"")[2].decode()
+        assert name in html.lower() and tower not in html.lower()
+        body = p.handle("POST", "/setup", form(ssid="home", password="secret", code="GOOD1234"))[2].decode()
+        assert core.claims[-1]["kind"] == kind and core.claims[-1]["device_id"] == kind + "-223344556677"
+        assert p.done and name in body.lower() and tower not in body.lower()
+    finally:
+        network.simulate(None)
+
+
+def test_a_kind_the_core_does_not_accept_yet_is_invalid_request(tmp_path, core):
+    network.simulate({"home": "secret"})
+    try:
+        core.kinds = {"tower"}                       # a Core from before step 7
+        s = Settings(str(tmp_path), unique_id=bytes.fromhex("0011223344556677"), kind="probes")
+        p = P.Portal(s, network.WLAN(network.STA_IF), network.WLAN(network.AP_IF), model="probes-sump-v1",
+                     default_core_url=core.url, kind="probes")
+        p.start()
+        p.handle("POST", "/setup", form(ssid="home", password="secret", code="GOOD1234"))
+        assert p.error == "invalid_request" and "GOOD1234" in core.codes      # the code is not spent
+    finally:
+        network.simulate(None)
+
+
+def test_the_clock_is_set_before_the_claim(setup, core):
+    """HTTPS checks the certificate dates against the clock: NTP first, then the claim"""
+    p, *_ = setup
+    order = []
+    p.sync_time = lambda: order.append("ntp")
+    real = p.request
+    p.request = lambda *a, **k: (order.append("claim"), real(*a, **k))[1]
+    p.handle("POST", "/setup", form(ssid="home", password="secret", code="GOOD1234"))
+    assert order == ["ntp", "claim"] and p.done
+
+
+def test_certificate_not_verified_is_tls_failed(setup):
+    p, s, *_ = setup
+
+    def refuse(*a, **k):
+        raise P.http_client.TLSError("the server certificate for core did not verify")
+    p.request = refuse
+    body = p.handle("POST", "/setup", form(ssid="home", password="secret", code="GOOD1234"))[2].decode()
+    assert p.error == "tls_failed" and portal_text.TEXT["errors"]["tls_failed"] in body and not s.configured()

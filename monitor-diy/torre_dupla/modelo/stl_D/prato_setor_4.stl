@@ -3363,49 +3363,49 @@ solid OpenSCAD_Model
     outer loop
       vertex 101.56062368454016 -5.322566749907388 6
       vertex 101.7 0 6
-      vertex 27 0 6
-    endloop
-  endfacet
-  facet normal 0 0 1
-    outer loop
-      vertex 101.56062368454016 -5.322566749907388 6
-      vertex 25 -2 6
       vertex 88.07478356495638 -50.849999999854546 6
     endloop
   endfacet
   facet normal 0 0 1
     outer loop
-      vertex 101.56062368454016 -5.322566749907388 6
-      vertex 26.902113032590307 -0.6180339887498948 6
-      vertex 26.618033988749893 -1.1755705045849463 6
-    endloop
-  endfacet
-  facet normal 0 0 1
-    outer loop
-      vertex 101.56062368454016 -5.322566749907388 6
-      vertex 26.618033988749893 -1.1755705045849463 6
-      vertex 26.175570504584947 -1.618033988749895 6
-    endloop
-  endfacet
-  facet normal 0 0 1
-    outer loop
-      vertex 101.56062368454016 -5.322566749907388 6
-      vertex 27 0 6
-      vertex 26.902113032590307 -0.6180339887498948 6
-    endloop
-  endfacet
-  facet normal 0 0 1
-    outer loop
-      vertex 101.56062368454016 -5.322566749907388 6
-      vertex 26.175570504584947 -1.618033988749895 6
-      vertex 25.618033988749893 -1.902113032590307 6
-    endloop
-  endfacet
-  facet normal 0 0 1
-    outer loop
-      vertex 101.56062368454016 -5.322566749907388 6
-      vertex 25.618033988749893 -1.902113032590307 6
       vertex 25 -2 6
+      vertex 88.07478356495638 -50.849999999854546 6
+      vertex 101.7 0 6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 26.175570504584947 -1.618033988749895 6
+      vertex 101.7 0 6
+      vertex 26.618033988749893 -1.1755705045849463 6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 26.618033988749893 -1.1755705045849463 6
+      vertex 101.7 0 6
+      vertex 26.902113032590307 -0.6180339887498948 6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 26.902113032590307 -0.6180339887498948 6
+      vertex 101.7 0 6
+      vertex 27 0 6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 26.175570504584947 -1.618033988749895 6
+      vertex 25.618033988749893 -1.902113032590307 6
+      vertex 101.7 0 6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 25 -2 6
+      vertex 101.7 0 6
+      vertex 25.618033988749893 -1.902113032590307 6
     endloop
   endfacet
   facet normal 0 0 1

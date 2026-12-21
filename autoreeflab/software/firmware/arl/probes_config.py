@@ -26,7 +26,11 @@ class Probes:
     EZO_PH = 0x63
     EZO_ORP = 0x62
     EZO_RTD = 0x66                 # Atlas EZO-RTD, default address 102 (0x66)
+    PIN_STATUS_LED = 16            # ESTIMATED (as on the tower board, D5)
+    PIN_RESET_BUTTON = 17          # ESTIMATED: factory reset (change Wi-Fi / resell), held RESET_HOLD_MS
 
+    READ_EVERY_S = 300             # periodic reading (standalone, arl/duties.py): default; the Core config `read_every_s`
+                                   # overrides it (ESTIMATED: 5 min follows the sump without filling the journal)
     WDT_MS = 8000
     PERIOD_MS = 20
     PH_E0_MV = 0.0

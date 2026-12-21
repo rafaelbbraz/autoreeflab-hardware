@@ -1,9 +1,9 @@
 # executor.py — local protocol executor of a standalone instrument (STANDALONE.md, step 9), in MicroPython; it records
-# the contract 2.0 events.
+# the contract 2.1 events.
 #
 # States: scheduled → preparing → running ⇄ awaiting_ack → finishing → completed, with failed (transient), aborted,
 # paused and recovering (after a restart). Steps: rinse, purge, dose, stir, drain, read, rotate (commands), wait,
-# wait_stable, repeat (until end_of_curve with delta_mV, max_steps). Limits: max_duration_min, temperature_C, the dose
+# wait_stable, repeat (until end_of_curve with delta_mV; times; color_change with ratio/delta_rel/after_steps; max_steps). Limits: max_duration_min, temperature_C, the dose
 # tolerance_g. Failures: retry_step (resumable steps only), then abort | abort_with_rinse | pause.
 #
 # Commands go to the firmware Core through the contract command path: a signed `cmd` line is fed to a
@@ -36,6 +36,8 @@ STABLE_INTERVAL_MS = 1000       # between readings in wait_stable (1 s)
 WAIT_SLICE_MS = 1000            # a `wait` step gives the loop back every second
 MAX_PAUSE_S = 600               # stopped longer than this in a non-resumable step → fails on recovery
 END_OF_CURVE_DELTA_MV = 320   # contract default: reaches the Gran window (pH 3.0-3.7)
+COLOR_DELTA_REL = 0.5         # contract default: the indicator ratio moved 50 % (ESTIMATED)
+COLOR_AFTER_STEPS = 8         # contract default: iterations after the turn (the plateau for the endpoint fit)
 
 
 class StepFailure(Exception):
@@ -44,12 +46,26 @@ class StepFailure(Exception):
         self.code, self.msg = code, msg
 
 
-def _end_of_curve(step, rep):
+def _end_of_curve(step, rep, it):
     first, last = rep.get("mv_initial"), rep.get("mv_last")
     return first is not None and last is not None and last - first >= step.get("delta_mV", END_OF_CURVE_DELTA_MV)
 
 
-CONDITIONS = {"end_of_curve": _end_of_curve}
+def _times(step, rep, it):
+    return it + 1 >= step["max_steps"]
+
+
+def _color_change(step, rep, it):
+    """the AS7341 ratio (step `ratio`) moved delta_rel since the first reading; then after_steps more iterations"""
+    first, last = rep.get("r_initial"), rep.get("r_last")
+    if first is None or last is None:
+        return False
+    if "turned_at" not in rep and abs(last / first - 1) >= step.get("delta_rel", COLOR_DELTA_REL):
+        rep["turned_at"] = it
+    return "turned_at" in rep and it - rep["turned_at"] >= step.get("after_steps", COLOR_AFTER_STEPS)
+
+
+CONDITIONS = {"end_of_curve": _end_of_curve, "times": _times, "color_change": _color_change}
 
 
 def _version(s):
@@ -72,6 +88,8 @@ def check_protocol(proto):
         if t == "repeat":
             if s.get("until") not in CONDITIONS or not s.get("substeps"):
                 raise ValueError("unknown `until` condition: %s" % s.get("until"))
+            if s["until"] == "color_change" and len(s.get("ratio") or []) != 2:
+                raise ValueError("color_change needs `ratio` (2 AS7341 channels)")
         elif t not in ACTION_OF_STEP and t not in ("wait", "wait_stable"):
             raise ValueError("step %s is not executable" % t)
 
@@ -230,7 +248,7 @@ class Executor:
             if pos["substep"] < len(st["substeps"]):
                 return None
             pos["substep"] = 0
-            if CONDITIONS[st["until"]](st, ctx["rep"]):
+            if CONDITIONS[st["until"]](st, ctx["rep"], pos["iter"]):
                 ctx["rep"]["steps"] = pos["iter"] + 1
             elif pos["iter"] + 1 >= st["max_steps"]:
                 raise StepFailure("limit", "%s: %d steps without reaching %s" % (st.get("id"), st["max_steps"], st["until"]))
@@ -331,14 +349,22 @@ class Executor:
         self._transitions(changes)
 
     def _cleanup_queue(self):
+        """drain + rinse of every cell the protocol used (tower); an instrument without cells (fluorometer: one
+        cuvette) drains and rinses once if the protocol put liquid in it"""
         cells = []
         for s in _all_steps(self.r["proto"]):
             if s.get("on") == self.device and s.get("cell") and s["cell"] not in cells:
                 cells.append(s["cell"])
+            elif s.get("on") == self.device and not s.get("cell") and s.get("type") in ("dose", "purge", "rinse") \
+                    and None not in cells and not self.core.cfg.CELLS:
+                cells.append(None)
         queue = []
         for cell in cells:
-            queue.append({"type": "drain", "on": self.device, "cell": cell, "leave_mL": 0})
-            queue.append({"type": "rinse", "on": self.device, "cell": cell, "cycles": 2})
+            drain = {"type": "drain", "on": self.device, "leave_mL": 0}
+            rinse = {"type": "rinse", "on": self.device, "cycles": 2}
+            if cell is not None:
+                drain["cell"] = rinse["cell"] = cell
+            queue += [drain, rinse]
         return queue
 
     # ================================================================================================ one unit
@@ -447,6 +473,11 @@ class Executor:
         del self.tr.outputs[:]
         return out
 
+    def command(self, cid, action, args):
+        """one command outside a run (standalone duties: periodic readings) → (ack or err, [tel/evt]).
+        StepFailure when the Core gives no reply."""
+        return self._send(cid, action, args)
+
     def _send(self, cid, action, args):
         """one command through the contract path: signed line → Core → reply lines. → (ack or err, [tel/evt])"""
         self._drain()
@@ -525,6 +556,12 @@ class Executor:
                 if m["data"].get("ph_mV") is not None and it is not None and unit["type"] == "read":
                     ctx["rep"].setdefault("mv_initial", m["data"]["ph_mV"])
                     ctx["rep"]["mv_last"] = m["data"]["ph_mV"]
+                if it is not None and unit["type"] == "read" and st.get("until") == "color_change":
+                    num = m["data"].get("as7341_" + st["ratio"][0])
+                    den = m["data"].get("as7341_" + st["ratio"][1])
+                    if num is not None and den:
+                        ctx["rep"].setdefault("r_initial", num / den)
+                        ctx["rep"]["r_last"] = num / den
             else:
                 b = base()
                 b["event"], b["data"], b["t_ms"] = m["event"], m.get("data", {}), m["t_ms"]

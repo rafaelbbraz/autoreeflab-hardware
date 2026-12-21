@@ -33,8 +33,9 @@ class HalPico(HAL):
 
     def __init__(self, cfg, i2c=None):
         HAL.__init__(self, cfg)
-        self.i2c = i2c or machine.I2C(cfg.I2C_ID, sda=machine.Pin(cfg.PIN_SDA), scl=machine.Pin(cfg.PIN_SCL),
-                                      freq=cfg.I2C_FREQ)
+        if i2c is None and cfg.I2C_ID is not None:       # the power box has no I²C (its GP4/GP5 are signal inputs)
+            i2c = machine.I2C(cfg.I2C_ID, sda=machine.Pin(cfg.PIN_SDA), scl=machine.Pin(cfg.PIN_SCL), freq=cfg.I2C_FREQ)
+        self.i2c = i2c
         self.mcp = [MCP23017(self.i2c, a) for a in getattr(cfg, "MCP23017", ())]
         self.tca = TCA9548A(self.i2c, cfg.TCA9548A) if getattr(cfg, "TCA9548A", None) else None
         self.pwm = {}
@@ -52,6 +53,9 @@ class HalPico(HAL):
         self._adc = None
         self.pin_leak = machine.Pin(cfg.PIN_LEAK, machine.Pin.IN, machine.Pin.PULL_UP) if cfg.PIN_LEAK is not None else None
         self.pin_dock = machine.Pin(cfg.PIN_DOCK, machine.Pin.IN, machine.Pin.PULL_UP) if cfg.PIN_DOCK is not None else None
+        # power box: signal inputs (external 2.2 kΩ pull-up, T171) and the DRS over RS-485 (opened on first use)
+        self.pins_signal = {p: machine.Pin(p, machine.Pin.IN) for p, _ in getattr(cfg, "SIGNALS", {}).values()}
+        self._drs = None
         self.wdt = None
         self._scale, self._as = {}, {}
         self._ezo = {}
@@ -203,6 +207,24 @@ class HalPico(HAL):
             drdy = machine.Pin(c.PIN_DRDY, machine.Pin.IN) if c.PIN_DRDY is not None else None
             self._adc = ADS1220(spi, machine.Pin(c.PIN_CS, machine.Pin.OUT, value=1), drdy, c.ADS1220_VREF_V)
         return self._adc.read_V(input_n)
+
+    def signal(self, pin):
+        if pin not in self.pins_signal:
+            raise NotAvailable("signal %s" % pin)
+        return self.pins_signal[pin].value()
+
+    def battery(self):
+        """T218: DRS-480 over Modbus RTU (Waveshare TTL TO RS485 (B) on UART1); None on an instrument without it"""
+        c = self.cfg
+        if getattr(c, "RS485_UART", None) is None:
+            return None
+        if self._drs is None:
+            from arl.drs_modbus import DRS
+            uart = machine.UART(c.RS485_UART, c.RS485_BAUD, tx=machine.Pin(c.RS485_TX), rx=machine.Pin(c.RS485_RX),
+                                timeout=10)
+            d = None if c.RS485_DIR is None else machine.Pin(c.RS485_DIR, machine.Pin.OUT, value=0)
+            self._drs = DRS(uart, d, sleep=utime.sleep_ms)
+        return self._drs.read()
 
     def status_led(self, on):
         if self.pin_status_led is not None:

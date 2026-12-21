@@ -1,5 +1,5 @@
 """A fake Core (Rails) for the firmware tests: the device API (STANDALONE.md) on a local
-http.server, with the contract 2.0 event batch validated by contract/validate.py itself."""
+http.server, with the contract 2.1 event batch validated by contract/validate.py itself."""
 import json
 import threading
 from datetime import datetime, timezone
@@ -18,6 +18,7 @@ class FakeCore:
         self.owned_elsewhere = set()
         self.tokens = {}             # token → device_id
         self.claims = []
+        self.kinds = set(validate.SCHEMAS["claim"]["properties"]["kind"]["enum"])   # kinds accepted at claim (contract claim schema)
         self.events = {}             # id → event
         self.batches = []
         self.protocols, self.schedules, self.commands = [], [], []
@@ -29,6 +30,7 @@ class FakeCore:
         self.uploads = []            # (token, [ids]) of every batch received
         self.duplicates = 0          # events received again (already stored)
         self.poll_s = 60
+        self.read_every_s = None     # periodic readings of probes / power box battery (None = not in the config)
         self.firmware_seen = None
         self.config_hits = 0
         self.server_time = None      # None = now
@@ -96,6 +98,8 @@ class FakeCore:
                         core.firmware_seen = self.headers.get("X-Firmware")
                         data = {"poll_s": core.poll_s, "protocols": core.protocols, "schedules": core.schedules,
                                 "commands": core.commands}
+                        if core.read_every_s is not None:
+                            data["read_every_s"] = core.read_every_s
                         if core.send_server_time:
                             data["server_time"] = core.server_time or iso(datetime.now(timezone.utc))
                         return self._send(200, data)
@@ -128,8 +132,7 @@ class FakeCore:
         self.claims.append(body)
         if self.rate_limited:
             return 429, {"error": "rate_limited"}
-        dev = body.get("device_id") or ""
-        if body.get("kind") != "tower" or not body.get("model") or not dev.startswith("tower-") or len(dev) != 18:
+        if validate.errors("claim", body) or body.get("kind") not in self.kinds:
             return 422, {"error": "invalid_request"}
         state = self.codes.get(body.get("code"))
         if state is None:

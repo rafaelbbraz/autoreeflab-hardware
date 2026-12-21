@@ -1,17 +1,18 @@
-# test_alerts.py — T209: the power box alerts Pico (arl/alerts.py) with fake pins, cloud and clock.
+# test_alerts.py — T209: the power box alerts logic (arl/alerts.py) with fake pins, receiver and clock. The standalone
+# power box (journal + Core API) is in test_devices.py.
 from arl.alerts import Alerter
-from arl.alerts_config import Alerts
+from arl.power_box_config import PowerBox as Alerts
 
 
 class World:
     def __init__(self):
         self.t = 0
-        self.pins = {2: 0, 3: 0, 4: 0, 5: 1, 6: 0}            # all normal (see alerts_config.py)
+        self.pins = {2: 0, 3: 0, 4: 0, 5: 1, 6: 0}            # all normal (see power_box_config.py)
         self.cloud_ok = True
         self.on_cloud, self.attempts = [], 0
 
     def al(self):
-        return Alerter(Alerts, read=lambda p: self.pins[p], to_cloud=self._cloud, now=lambda: self.t, since=lambda t0: self.t - t0)
+        return Alerter(Alerts, read=lambda p: self.pins[p], deliver=self._cloud, now=lambda: self.t, since=lambda t0: self.t - t0)
 
     def _cloud(self, als):
         self.attempts += 1
@@ -25,10 +26,10 @@ class World:
             a.step()
 
 
-def test_the_alerter_talks_only_to_the_cloud():
+def test_the_alerter_has_one_receiver_and_no_network():
     assert not hasattr(Alerts, "SCREEN_SILENT_MS") and not hasattr(Alerts, "BACK_TO_LAB_MS")
     a = World().al()
-    assert not hasattr(a, "to_screen") and not hasattr(a, "network")
+    assert not hasattr(a, "to_screen") and not hasattr(a, "network") and not hasattr(a, "to_cloud")
 
 
 def test_nothing_happens_with_everything_normal():
@@ -82,63 +83,13 @@ def test_alert_already_over_is_still_delivered_while_unconfirmed():
     assert [(x["signal"], x["active"]) for x in w.on_cloud] == [("battery_low", True), ("battery_low", False)]
 
 
-# ---- T210: the real network functions (arl/alerts_net.py) ----
-import json as _json
-from arl import alerts_net as R
-
-
-class _Resp:
-    def __init__(self, c): self.status_code = c
-    def close(self): pass
-
-
-def test_cloud_accepts_only_2xx_and_sends_the_token():
-    seen = []
-    def post(url, data=None, headers=None):
-        seen.append((url, _json.loads(data), headers["Authorization"])); return _Resp(201)
-    assert R.to_cloud("https://core.example/api/alerts", "abc", "alerts", post=post)([{"signal": "mains_failure", "active": True, "seq": 3}])
-    assert seen[0][2] == "Bearer abc" and seen[0][1]["items"][0]["signal"] == "mains_failure"
-    assert not R.to_cloud("u", "t", "alerts", post=lambda *a, **k: _Resp(503))([])
-    def fails(*a, **k): raise OSError("no network")
-    assert not R.to_cloud("u", "t", "alerts", post=fails)([])
-
-
-def test_cloud_message_carries_the_battery():
-    """the cloud is the only receiver: one message with boot, items and the battery reading"""
-    seen = []
-    def post(url, data=None, headers=None):
-        seen.append(_json.loads(data)); return _Resp(200)
-    send = R.to_cloud("https://core.example/api/alerts", "abc", "alerts", post=post)
-    assert send([{"signal": "leak", "active": True, "seq": 1}], {"vbat_V": 26.1})
-    assert seen[0] == {"type": "alerts", "dev": "alerts", "boot": R.BOOT, "items": [{"signal": "leak", "active": True, "seq": 1}],
-                       "battery": {"vbat_V": 26.1}}
-    assert len(R.BOOT) == 8 and not hasattr(R, "to_screen")
-
-
-class _Wlan:
-    def __init__(self, connects): self.connects, self.ssid, self.ok = connects, None, False
-    def disconnect(self): self.ok = False
-    def connect(self, ssid, password): self.ssid = ssid; self.ok = self.connects
-    def isconnected(self): return self.ok
-
-
-def test_home_wifi_connect_and_timeout():
-    t = [0]
-    def sleep(ms): t[0] += ms
-    w = _Wlan(True)
-    assert R.connect_wifi(w, "home", "b", lambda: t[0], lambda t0: t[0] - t0, sleep) and w.ssid == "home"
-    w2 = _Wlan(False)
-    t0 = t[0]; assert not R.connect_wifi(w2, "home", "b", lambda: t[0], lambda t0: t[0] - t0, sleep) and t[0] - t0 >= R.CONNECT_MS
-    assert not hasattr(R, "switch_network")
-
-
 # ---- T218: battery (DRS Modbus) together with the alerts ----------------------------------------------------------
 class BatteryWorld(World):
     def __init__(self):
         super().__init__(); self.reads = 0; self.batteries = []; self.drs_ok = True
 
     def al(self):
-        return Alerter(Alerts, read=lambda p: self.pins[p], to_cloud=self._cloud2, now=lambda: self.t,
+        return Alerter(Alerts, read=lambda p: self.pins[p], deliver=self._cloud2, now=lambda: self.t,
                        since=lambda t0: self.t - t0, battery=self._drs)
 
     def _drs(self):
@@ -156,7 +107,7 @@ class BatteryWorld(World):
         return self.cloud_ok
 
 
-def test_battery_goes_to_the_cloud_every_minute():
+def test_battery_is_delivered_every_minute():
     w = BatteryWorld(); a = w.al(); w.run(a, 180000)
     assert w.reads == 3 and len(w.batteries) == 3 and w.on_cloud == []
 
